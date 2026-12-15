@@ -33,11 +33,26 @@ namespace AppGuard.Service
         private Thread acceptThread;
         private readonly Func<ProcessSubject, AgentMessage> configFactory;
         private readonly Action<int, ProcessSubject, AgentReport> onReport;
+        private readonly string agentImagePath; // само този процес се приема за агент
 
-        public NotifyServer(Func<ProcessSubject, AgentMessage> configFactory, Action<int, ProcessSubject, AgentReport> onReport)
+        public NotifyServer(Func<ProcessSubject, AgentMessage> configFactory, Action<int, ProcessSubject, AgentReport> onReport, string agentExePath)
         {
             this.configFactory = configFactory;
             this.onReport = onReport;
+            string full = null;
+            try { if (!string.IsNullOrEmpty(agentExePath)) full = Path.GetFullPath(agentExePath); } catch { }
+            this.agentImagePath = full;
+        }
+
+        // Истинският агент е точно изпълнимият файл на AppGuard в инсталационната папка
+        // (тя е защитена - пише само администратор). Така локален потребител не може да се
+        // представи за агент (да праща фалшиви сигнали или да чете политиката) с друг процес.
+        private bool IsGenuineAgent(ProcessSubject u)
+        {
+            if (string.IsNullOrEmpty(agentImagePath)) return true; // не е зададен път - без проверка
+            if (u == null || string.IsNullOrEmpty(u.Path)) return false;
+            try { return string.Equals(Path.GetFullPath(u.Path), agentImagePath, StringComparison.OrdinalIgnoreCase); }
+            catch { return false; }
         }
 
         public void Start()
@@ -100,6 +115,12 @@ namespace AppGuard.Service
                     c.Writer.AutoFlush = true;
                     uint cpid;
                     if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out cpid)) c.User = ProcessInspector.Inspect((int)cpid);
+                    if (!IsGenuineAgent(c.User))
+                    {
+                        Log.Info("Отхвърлена връзка към канала: " + (c.User != null && c.User.Path != null ? c.User.Path : "неизвестен процес"));
+                        pipe.Dispose();
+                        continue;
+                    }
                     lock (clients) clients.Add(c);
                     Log.Info("Агент свързан, сесия " + sid);
                     Write(c, configFactory(c.User));

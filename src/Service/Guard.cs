@@ -62,7 +62,7 @@ namespace AppGuard.Service
             LicenseManager.TrialStart(true);
             RefreshLicense(true);
 
-            notify = new NotifyServer(BuildConfigMessage, OnAgentReport);
+            notify = new NotifyServer(BuildConfigMessage, OnAgentReport, Path.Combine(installDir, "AppGuardAgent.exe"));
             notify.Start();
 
             try
