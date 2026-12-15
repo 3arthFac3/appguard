@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>AppGuard — Ръководство за инсталиране</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 13.5px/1.55 "Segoe UI", system-ui, sans-serif; color: #1d2430; margin: 0; padding: 0 28px; }
+  h1 { font-size: 25px; margin: 26px 0 2px; color: #16233a; }
+  .sub { color: #687385; margin: 0 0 18px; font-size: 13px; }
+  h2 { font-size: 17px; margin: 26px 0 6px; padding: 7px 12px; background: #16233a; color: #fff; border-radius: 6px; }
+  h3 { font-size: 14.5px; margin: 16px 0 4px; color: #174a96; }
+  p { margin: 6px 0; }
+  ol, ul { margin: 6px 0 6px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code, .cmd { font-family: Consolas, monospace; background: #eef3fb; padding: 1px 6px; border-radius: 4px; font-size: 12.5px; }
+  .cmd { display: block; padding: 9px 12px; margin: 8px 0; white-space: pre-wrap; word-break: break-all; border-left: 3px solid #1f5fbf; }
+  .box { border: 1px solid #e2e6ec; border-radius: 8px; padding: 10px 16px; margin: 10px 0; }
+  .note { background: #eef4fd; border-color: #cddcf3; }
+  .warn { background: #fff7e8; border-color: #f0d9a8; }
+  .ok { background: #e9f7ef; border-color: #bfe3cd; }
+  .muted { color: #687385; }
+  .tag { display: inline-block; background: #1f5fbf; color: #fff; border-radius: 10px; padding: 1px 9px; font-size: 11.5px; margin-right: 6px; }
+  .steps { counter-reset: s; list-style: none; padding-left: 0; }
+  .steps > li { counter-increment: s; position: relative; padding: 2px 0 2px 34px; margin: 8px 0; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 24px; height: 24px; background: #1f5fbf; color: #fff; border-radius: 50%; text-align: center; line-height: 24px; font-weight: 600; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 12.5px; }
+  th, td { border: 1px solid #e2e6ec; padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { background: #f3f6fb; }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 10px 0; }
+  .flow span { background: #f3f6fb; border: 1px solid #d7deea; border-radius: 6px; padding: 5px 10px; font-size: 12.5px; }
+  .flow b { color: #174a96; }
+  .arrow { color: #9aa6b6; font-weight: 700; }
+  footer { margin: 30px 0 16px; color: #9aa6b6; font-size: 11.5px; border-top: 1px solid #e2e6ec; padding-top: 8px; }
+  @media print { h2 { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .box, .flow span, th, .steps>li::before, .tag { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+
+<h1>AppGuard — Ръководство за инсталиране</h1>
+<p class="sub">Версия 0.5.0-alpha · стъпка по стъпка: от нулата до работещ компютър в училище</p>
+
+<div class="box note">
+  <b>Накратко — три нива:</b>
+  <div class="flow">
+    <span><b>А.</b> Конзолата (веднъж, при вас)</span>
+    <span class="arrow">→</span>
+    <span><b>Б.</b> Ново училище в конзолата</span>
+    <span class="arrow">→</span>
+    <span><b>В.</b> Инсталиране на всеки компютър</span>
+  </div>
+  <p class="muted" style="margin:4px 0 0">А се прави веднъж. Б се прави веднъж за всяко училище. В се прави на всеки компютър в училището.</p>
+</div>
+
+<!-- ============================================================ -->
+<h2>А. Конзолата (еднократно, при собственика)</h2>
+<p>Конзолата е вашият сървър за управление. Пуска се веднъж — на хостинг, в офиса или на Cloudflare — и обслужва всички училища. Не е нужно да се отварят портове на училищата.</p>
+<ol class="steps">
+  <li>Конзолата работи на адрес, например <code>https://appguard.firma.bg</code>. Този адрес ще въвеждате при инсталацията на компютрите.</li>
+  <li>Влизате в конзолата като <b>admin</b> с вашата парола (сменяте я при първо влизане).</li>
+  <li>Ключовете за лиценз са вече настроени при вас (частният ключ стои само на вашата машина). От конзолата издавате лицензи за всяко училище.</li>
+</ol>
+<div class="box muted" style="font-size:12.5px">Ако компютрите няма да имат връзка със сървъра, вижте раздел <b>Г — самостоятелен компютър</b>. Всичко друго важи за онлайн управление.</div>
+
+<!-- ============================================================ -->
+<h2>Б. Ново училище — в конзолата (веднъж за училище)</h2>
+<ol class="steps">
+  <li><b>Клиенти → „Добави“</b> → въведете името на училището (напр. <i>СУ „Христо Ботев“</i>) → <b>Добави</b>.</li>
+  <li>Веднага се отваря прозорецът <b>„Акаунти“</b>. Задайте:
+    <ul>
+      <li><b>Ученически акаунт</b> — име по подразбиране <code>Uchenik</code> и парола (бутон <b>Генерирай</b> прави лесна парола).</li>
+      <li><b>Учителски акаунт</b> — име по подразбиране <code>Uchitel</code> и парола.</li>
+    </ul>
+    <b>Запишете.</b> Тези пароли са едни за всички компютри в училището. Запазете си ги.</li>
+  <li><span class="tag">по избор</span><b>Групи и политики</b> → направете кабинетите (напр. „Кабинет 1“, „Кабинет 2“) и изберете кои програми са разрешени за учениците.</li>
+  <li><b>Лицензи</b> → издайте лиценз за училището: брой компютри и валидност. Лицензът се връзва към училището и отива към компютрите сам.</li>
+  <li><b>Клиенти → „Инсталиране“</b> → копирайте готовата команда. Тя вече съдържа адреса на сървъра и ключа за регистрация на това училище.</li>
+</ol>
+<div class="box ok">
+  <b>Какво ви трябва накрая от този раздел:</b> готовата команда за инсталиране (от бутона „Инсталиране“). Изглежда така:
+  <span class="cmd">.\install.ps1 -ServerUrl https://appguard.firma.bg -EnrollmentKey ABCD-EFGH-JKLM-NPQR -Group "Кабинет 2"</span>
+</div>
+
+<!-- ============================================================ -->
+<h2>В. Инсталиране на всеки компютър (ученически и учителски)</h2>
+<p>Прави се на всеки компютър веднъж. Нужни са администраторски права на самия компютър.</p>
+<ol class="steps">
+  <li>Копирайте папката с компилирания AppGuard (папката <code>build</code>) на компютъра — през USB или мрежа.</li>
+  <li>Щракнете с десен бутон върху <b>Старт</b> → <b>Windows PowerShell (администратор)</b>.</li>
+  <li>Влезте в папката с файловете, напр.:
+    <span class="cmd">cd C:\AppGuard\build</span></li>
+  <li>Поставете готовата команда от конзолата. За да започне блокирането веднага, добавете <code>-Enforce</code>:
+    <span class="cmd">powershell -ExecutionPolicy Bypass -File .\install.ps1 `
+  -ServerUrl https://appguard.firma.bg `
+  -EnrollmentKey ABCD-EFGH-JKLM-NPQR `
+  -Group "Кабинет 2" -Enforce</span></li>
+  <li>Готово. Услугата се инсталира, стартира автоматично с Windows и се свързва с конзолата.</li>
+</ol>
+<table>
+  <tr><th>Параметър</th><th>За какво е</th></tr>
+  <tr><td><code>-ServerUrl</code></td><td>Адресът на конзолата. Включва онлайн управлението.</td></tr>
+  <tr><td><code>-EnrollmentKey</code></td><td>Ключът за регистрация на училището (от конзолата).</td></tr>
+  <tr><td><code>-Group</code></td><td>Кой кабинет/група (напр. „Кабинет 2“).</td></tr>
+  <tr><td><code>-Enforce</code></td><td>Блокирането започва веднага. Без него започва в режим „само наблюдение“.</td></tr>
+  <tr><td><code>-LicenseFile</code></td><td>Само за компютри без сървър — файл <code>.lic</code>. Иначе лицензът идва от конзолата.</td></tr>
+</table>
+
+<!-- ============================================================ -->
+<h2>Какво става само̀ след инсталацията (до 1 минута)</h2>
+<div class="flow">
+  <span>Компютърът се <b>регистрира</b> в конзолата</span><span class="arrow">→</span>
+  <span>получава <b>лиценза</b></span><span class="arrow">→</span>
+  <span>получава <b>политиките</b> (кой профил за кой акаунт)</span><span class="arrow">→</span>
+  <span>създава <b>Uchenik / Uchitel</b> с паролите</span>
+</div>
+<ul>
+  <li>Компютърът се появява в конзолата в <b>Компютри</b> като „онлайн“.</li>
+  <li>Ученическите пароли се задават на компютъра. <b>След излизане или заключване ученикът влиза отново със същата парола.</b></li>
+  <li>Учителят <code>Uchitel</code> автоматично получава профил „Персонал“ във всички кабинети.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2>Проверка (в конзолата)</h2>
+<ol>
+  <li><b>Компютри</b> → новият компютър е „онлайн“, версия <b>0.5.0-alpha</b>, състояние <b>Licensed</b>.</li>
+  <li>Щракнете на компютъра → полето <b>Акаунти</b> показва „приложено“ (а при проблем — точната грешка).</li>
+  <li>На самия компютър: влезте като <code>Uchenik</code> с паролата — трябва да работи; разрешени са само позволените програми.</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2>Г. Самостоятелен компютър (без сървър)</h2>
+<p>Ако компютър няма да се управлява онлайн, инсталирайте без <code>-ServerUrl</code>, но с файл-лиценз:</p>
+<span class="cmd">powershell -ExecutionPolicy Bypass -File .\install.ps1 -LicenseFile .\uchilishte.lic -Enforce</span>
+<ul>
+  <li>Настройките се правят локално от <b>Старт → AppGuard Admin</b> (задавате администраторска парола при първо отваряне).</li>
+  <li>Акаунтите и паролите по подразбиране от конзолата не важат тук — задават се ръчно в Windows.</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2>Обновяване и премахване</h2>
+<h3>Обновяване до нова версия</h3>
+<p>Копирайте новата папка <code>build</code> на компютъра и пуснете пак <code>install.ps1</code> със същите параметри — настройките и регистрацията се запазват.</p>
+<h3>Премахване</h3>
+<span class="cmd">powershell -ExecutionPolicy Bypass -File "C:\Program Files\AppGuard\uninstall.ps1"</span>
+<p>Добавете <code>-RemoveData</code>, за да изтриете и настройките.</p>
+
+<div class="box warn" style="margin-top:18px">
+  <b>Чести въпроси</b>
+  <ul style="margin:6px 0 0">
+    <li><b>„Стартирайте PowerShell като администратор“</b> — отворили сте обикновен PowerShell. Затворете го и го отворете с десен бутон → „администратор“.</li>
+    <li><b>Компютърът не се появява в конзолата</b> — проверете адреса <code>-ServerUrl</code> и че компютърът има интернет към него. Регистрацията отнема до минута.</li>
+    <li><b>„license device limit reached“</b> — лимитът на лиценза е запълнен. Издайте лиценз за повече компютри от <b>Лицензи</b>.</li>
+    <li><b>Паролата на ученика не се приема от Windows</b> — вижте грешката в „Акаунти“; обикновено е твърде къса за политиката на Windows. Сложете по-дълга парола.</li>
+  </ul>
+</div>
+
+<footer>AppGuard 0.5.0-alpha · Ръководство за инсталиране · вътрешен документ</footer>
+</body>
+</html>

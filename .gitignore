@@ -1,0 +1,32 @@
+# Компилирани файлове и артефакти
+/build/
+__pycache__/
+*.pyc
+*.iso
+
+# Python среда
+.venv/
+server/.venv/
+
+# Данни на сървъра: бази, сертификати, тунели (НЕ се качват)
+server/data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Тайни и ключове (НИКОГА в хранилището)
+.env
+server/.env
+*.pem
+*.key
+*.lic
+AppGuard-keys/
+**/appguard-license-private.xml
+issued.csv
+
+# Операционна система / редактори
+Thumbs.db
+.DS_Store
+.vs/
+.idea/
+*.user

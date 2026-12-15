@@ -1,0 +1,188 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Pipes;
+using System.Runtime.InteropServices;
+using System.Security.AccessControl;
+using System.Security.Principal;
+using System.Text;
+using System.Threading;
+using AppGuard.Core;
+
+namespace AppGuard.Service
+{
+    // Канал (named pipe) между услугата и агентите в потребителските сесии.
+    internal class NotifyServer
+    {
+        private class Client
+        {
+            public int SessionId;
+            public NamedPipeServerStream Pipe;
+            public StreamWriter Writer;
+            public ProcessSubject User; // кой потребител е пуснал агента
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetNamedPipeClientSessionId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint sessionId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetNamedPipeClientProcessId(Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint processId);
+
+        private readonly List<Client> clients = new List<Client>();
+        private volatile bool running;
+        private Thread acceptThread;
+        private readonly Func<ProcessSubject, AgentMessage> configFactory;
+        private readonly Action<int, ProcessSubject, AgentReport> onReport;
+
+        public NotifyServer(Func<ProcessSubject, AgentMessage> configFactory, Action<int, ProcessSubject, AgentReport> onReport)
+        {
+            this.configFactory = configFactory;
+            this.onReport = onReport;
+        }
+
+        public void Start()
+        {
+            running = true;
+            acceptThread = new Thread(AcceptLoop);
+            acceptThread.IsBackground = true;
+            acceptThread.Name = "pipe-accept";
+            acceptThread.Start();
+        }
+
+        public void Stop()
+        {
+            running = false;
+            try
+            {
+                // Събуждаме чакащия WaitForConnection
+                using (NamedPipeClientStream c = new NamedPipeClientStream(".", Paths.PipeName, PipeDirection.InOut))
+                    c.Connect(500);
+            }
+            catch { }
+            lock (clients)
+            {
+                foreach (Client c in clients) { try { c.Pipe.Dispose(); } catch { } }
+                clients.Clear();
+            }
+        }
+
+        private static PipeSecurity CreateSecurity()
+        {
+            PipeSecurity ps = new PipeSecurity();
+            ps.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null), PipeAccessRights.FullControl, AccessControlType.Allow));
+            ps.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null), PipeAccessRights.FullControl, AccessControlType.Allow));
+            ps.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.AuthenticatedUserSid, null), PipeAccessRights.ReadWrite, AccessControlType.Allow));
+            // Процесът на услугата (SYSTEM, или текущият потребител в конзолен режим) създава нови инстанции.
+            ps.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User, PipeAccessRights.FullControl, AccessControlType.Allow));
+            return ps;
+        }
+
+        private void AcceptLoop()
+        {
+            while (running)
+            {
+                NamedPipeServerStream pipe = null;
+                try
+                {
+                    pipe = new NamedPipeServerStream(Paths.PipeName, PipeDirection.InOut,
+                        NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte,
+                        PipeOptions.Asynchronous, 4096, 4096, CreateSecurity());
+                    pipe.WaitForConnection();
+                    if (!running) { pipe.Dispose(); break; }
+
+                    uint sid;
+                    if (!GetNamedPipeClientSessionId(pipe.SafePipeHandle, out sid)) { pipe.Dispose(); continue; }
+
+                    Client c = new Client();
+                    c.SessionId = (int)sid;
+                    c.Pipe = pipe;
+                    c.Writer = new StreamWriter(pipe, new UTF8Encoding(false));
+                    c.Writer.AutoFlush = true;
+                    uint cpid;
+                    if (GetNamedPipeClientProcessId(pipe.SafePipeHandle, out cpid)) c.User = ProcessInspector.Inspect((int)cpid);
+                    lock (clients) clients.Add(c);
+                    Log.Info("Агент свързан, сесия " + sid);
+                    Write(c, configFactory(c.User));
+
+                    Thread reader = new Thread(ReadLoop);
+                    reader.IsBackground = true;
+                    reader.Start(c);
+                }
+                catch (Exception ex)
+                {
+                    if (pipe != null) try { pipe.Dispose(); } catch { }
+                    if (running) { Log.Error("Pipe: " + ex.Message); Thread.Sleep(1000); }
+                }
+            }
+        }
+
+        // Сигнали от агента (уеб филтър) и откриване на изключване.
+        private void ReadLoop(object state)
+        {
+            Client c = (Client)state;
+            try
+            {
+                StreamReader r = new StreamReader(c.Pipe, Encoding.UTF8);
+                string line;
+                while (running && (line = r.ReadLine()) != null)
+                {
+                    if (line.Length == 0 || line.Length > 16000 || onReport == null) continue;
+                    AgentReport rep;
+                    try { rep = Json.Deserialize<AgentReport>(line); } catch { continue; }
+                    if (rep != null) try { onReport(c.SessionId, c.User, rep); } catch (Exception ex) { Log.Error("Сигнал от агента: " + ex.Message); }
+                }
+            }
+            catch { }
+            Remove(c);
+        }
+
+        private void Remove(Client c)
+        {
+            lock (clients) clients.Remove(c);
+            try { c.Pipe.Dispose(); } catch { }
+        }
+
+        private bool Write(Client c, AgentMessage m)
+        {
+            try
+            {
+                lock (c) c.Writer.WriteLine(Json.Serialize(m, false));
+                return true;
+            }
+            catch { Remove(c); return false; }
+        }
+
+        // Връща true, ако поне един агент в сесията е получил съобщението.
+        public bool SendToSession(int sessionId, AgentMessage m)
+        {
+            List<Client> targets = new List<Client>();
+            lock (clients) foreach (Client c in clients) if (c.SessionId == sessionId) targets.Add(c);
+            bool ok = false;
+            foreach (Client c in targets) if (Write(c, m)) ok = true;
+            return ok;
+        }
+
+        public bool HasClient(int sessionId)
+        {
+            lock (clients) foreach (Client c in clients) if (c.SessionId == sessionId) return true;
+            return false;
+        }
+
+        public int Count { get { lock (clients) return clients.Count; } }
+
+        // Изпраща на всеки агент настройките за неговия потребител.
+        public void BroadcastConfig()
+        {
+            List<Client> targets;
+            lock (clients) targets = new List<Client>(clients);
+            foreach (Client c in targets) Write(c, configFactory(c.User));
+        }
+
+        public void Broadcast(AgentMessage m)
+        {
+            List<Client> targets;
+            lock (clients) targets = new List<Client>(clients);
+            foreach (Client c in targets) Write(c, m);
+        }
+    }
+}

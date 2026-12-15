@@ -1,0 +1,15 @@
+{$DOMAIN} {
+	encode gzip
+	reverse_proxy console:8000 {
+		# long polling: заявките за команди висят до ~50 секунди
+		transport http {
+			read_timeout 90s
+		}
+	}
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+	}
+}

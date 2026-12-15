@@ -1,0 +1,22 @@
+# AppGuard Console в офиса през Cloudflare Tunnel - НЕ се отваря нито един порт.
+#   cp .env.example .env   (попълнете TUNNEL_TOKEN)
+#   docker compose -f docker-compose.cloudflare.yml up -d
+# В Cloudflare: Public Hostname  console.вашдомейн.bg  ->  HTTP  console:8000
+services:
+  console:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+    environment:
+      - APPGUARD_ADMIN_PASSWORD=${APPGUARD_ADMIN_PASSWORD:-}
+    # без "ports:" - конзолата е достъпна само през тунела
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+    depends_on:
+      - console

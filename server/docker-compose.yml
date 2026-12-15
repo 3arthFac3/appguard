@@ -1,0 +1,31 @@
+# AppGuard Console + Caddy (автоматичен HTTPS сертификат от Let's Encrypt).
+# 1) Насочете домейн (напр. console.firma.bg) към IP адреса на сървъра.
+# 2) Копирайте .env.example като .env и попълнете домейна.
+# 3) docker compose up -d
+services:
+  console:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+    environment:
+      - APPGUARD_ADMIN_PASSWORD=${APPGUARD_ADMIN_PASSWORD:-}
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      - DOMAIN=${DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - console
+
+volumes:
+  caddy_data:
+  caddy_config:
