@@ -759,6 +759,8 @@ async def create_teacher(request: Request, admin=Depends(admin_auth)):
         raise HTTPException(400, "password must be at least 6 characters")
     if db.q1("SELECT 1 FROM teachers WHERE username = ?", username):
         raise HTTPException(409, "username already exists")
+    if db.q1("SELECT 1 FROM teachers WHERE group_id = ?", int(group_id)):
+        raise HTTPException(409, "this room already has a teacher")
     tid = db.ex("INSERT INTO teachers(username, name, group_id, password_hash, created_at) VALUES(?,?,?,?,?)",
                 username, name, int(group_id), db.hash_password(pw), db.now())
     return {"id": tid}
@@ -774,6 +776,8 @@ async def update_teacher(tid: int, request: Request, admin=Depends(admin_auth)):
     if "group_id" in b and b.get("group_id"):
         if not db.q1("SELECT 1 FROM groups WHERE id = ?", b["group_id"]):
             raise HTTPException(400, "group not found")
+        if db.q1("SELECT 1 FROM teachers WHERE group_id = ? AND id <> ?", int(b["group_id"]), tid):
+            raise HTTPException(409, "this room already has a teacher")
         db.ex("UPDATE teachers SET group_id = ? WHERE id = ?", int(b["group_id"]), tid)
     if b.get("password"):
         if len(str(b["password"])) < 6:

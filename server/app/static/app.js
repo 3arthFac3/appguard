@@ -90,6 +90,8 @@ const T = {
     no_teachers: "Още няма учители. Добавете учител и го свържете с кабинет – той ще вижда само неговите компютри.",
     teacher_link: "Учителите влизат на:", t_choose_group: "Изберете кабинет", t_added: "Учителят е добавен",
     t_updated: "Запазено", t_group_req: "Изберете кабинет за учителя.", t_hint: "Учителят вижда екраните на своя кабинет и може да заключва/пише само на него.",
+    rooms: "Зали (кабинети)", room: "Зала", teacher_col: "Учител", add_teacher: "Добави учител", no_rooms: "Още няма зали. Добавете зала в полето вдясно.",
+    open_school: "Отвори училището", room_has_teacher: "Залата вече има учител.",
   },
   en: {
     login: "Sign in", username: "Username", password: "Password", signin: "Sign in", logout: "Sign out",
@@ -178,6 +180,8 @@ const T = {
     no_teachers: "No teachers yet. Add a teacher and link a classroom - they will see only its computers.",
     teacher_link: "Teachers sign in at:", t_choose_group: "Choose a classroom", t_added: "Teacher added",
     t_updated: "Saved", t_group_req: "Choose a classroom for the teacher.", t_hint: "A teacher sees the screens of their classroom and can lock/message only it.",
+    rooms: "Rooms", room: "Room", teacher_col: "Teacher", add_teacher: "Add teacher", no_rooms: "No rooms yet. Add one in the field on the right.",
+    open_school: "Open school", room_has_teacher: "This room already has a teacher.",
   },
 };
 let lang = localStorage.getItem("ag_lang") || "bg";
@@ -238,7 +242,11 @@ async function api(method, url, body) {
   });
   if (res.status === 401 && !url.endsWith("/login")) { localStorage.removeItem("ag_token"); route(); throw new Error("401"); }
   const data = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
-  if (!res.ok) { const m = (data && data.detail) || res.statusText; toast(m, true); throw new Error(m); }
+  if (!res.ok) {
+    let m = (data && data.detail) || res.statusText;
+    if (m === "this room already has a teacher") m = t("room_has_teacher");
+    toast(m, true); throw new Error(m);
+  }
   return data;
 }
 
@@ -671,7 +679,7 @@ async function viewClients() {
   // След създаване на училище веднага се задават акаунтите и паролите
   const add = async () => { if (!name.value.trim()) return; const c = await api("POST", "/api/admin/clients", { name: name.value.trim() }); await route(); accountsDialog({ ...c, accounts: [] }); };
   const rows = clients.map((c) => h("tr", {},
-    h("td", {}, h("a", { href: "#/devices?client=" + c.id }, c.name)),
+    h("td", {}, h("a", { href: "#/client/" + c.id }, c.name)),
     h("td", {}, h("span", { class: "key" }, c.enrollment_key), " ",
       h("button", { class: "small", onclick: () => { navigator.clipboard.writeText(c.enrollment_key); toast(t("copied")); } }, t("copy")),
       " ", h("button", { class: "small", onclick: async () => { if (confirm(t("confirm_delete"))) { await api("POST", `/api/admin/clients/${c.id}/rotate-key`); route(); } } }, t("new_key"))),
@@ -892,6 +900,83 @@ function viewSettings() {
 }
 
 // ------------------------------------------------------------------ маршрути
+// ------------------------------------------------------------------ страница на училище (зали + учител на всяка)
+async function viewClient(id) {
+  const clients = await api("GET", "/api/admin/clients");
+  const c = clients.find((x) => String(x.id) === String(id));
+  if (!c) { location.hash = "#/clients"; return; }
+  const [groups, teachers] = await Promise.all([
+    api("GET", "/api/admin/groups?client_id=" + id),
+    api("GET", "/api/admin/teachers")]);
+  const mine = teachers.filter((te) => String(te.client_id) === String(c.id));
+  const teacherOf = (gid) => mine.find((te) => te.group_id === gid);
+
+  const title = h("div", { class: "row" },
+    h("h1", { style: "margin:0" }, c.name), h("div", { class: "spacer" }),
+    h("a", { href: "#/devices?client=" + c.id, class: "btn small" }, t("nav_devices")),
+    h("button", { class: "small", onclick: () => accountsDialog(c) }, t("acc_btn")),
+    h("button", { class: "small", onclick: () => installDialog(c) }, t("inst_btn")),
+    h("button", { class: "small", onclick: () => licenseDialog(c) }, t("lic_set")));
+
+  const nameIn = h("input", { type: "text", placeholder: t("group_name"), style: "width:260px" });
+  const addRoom = async () => { if (nameIn.value.trim()) { await api("POST", "/api/admin/groups", { client_id: c.id, name: nameIn.value.trim() }); route(); } };
+
+  const rowFor = (g) => {
+    const te = teacherOf(g.id);
+    const teacherCell = te
+      ? h("div", { class: "row", style: "gap:8px" },
+          h("span", {}, "👩‍🏫 ", h("b", {}, te.name || te.username), " ", h("span", { class: "key" }, te.username)),
+          h("button", { class: "small", onclick: () => teacherDialog(te, groups) }, t("t_edit")),
+          h("button", { class: "small danger", onclick: async () => { if (confirm(t("confirm_delete"))) { await api("DELETE", "/api/admin/teachers/" + te.id); route(); } } }, t("delete")))
+      : h("button", { class: "small primary", onclick: () => addTeacherDialog(g) }, "＋ " + t("add_teacher"));
+    return h("tr", {},
+      h("td", { style: "width:32%" }, h("a", { href: "#/group/" + g.id }, h("b", {}, g.name))),
+      h("td", {}, g.device_count + " " + t("devices_n") + (g.has_policy ? "" : " · " + t("no_policy"))),
+      h("td", {}, teacherCell));
+  };
+
+  const roomsPanel = h("div", { class: "panel" },
+    h("div", { class: "row" }, h("h3", { style: "margin:0" }, t("rooms")), h("div", { class: "spacer" }), nameIn,
+      h("button", { onclick: addRoom }, t("new_group"))),
+    groups.length
+      ? h("div", { class: "table-wrap", style: "margin-top:12px" }, h("table", {},
+          h("thead", {}, h("tr", {}, h("th", {}, t("room")), h("th", {}, t("c_devices")), h("th", {}, t("teacher_col")))),
+          h("tbody", {}, groups.map(rowFor))))
+      : h("div", { class: "empty" }, t("no_rooms")));
+
+  layout("clients", [
+    h("div", {}, h("a", { href: "#/clients", class: "muted small" }, "← " + t("clients_title"))),
+    title,
+    h("div", { class: "notice", style: "margin-top:12px" }, t("enroll_key") + ": ", h("span", { class: "key" }, c.enrollment_key),
+      " ", h("button", { class: "small", onclick: () => { navigator.clipboard.writeText(c.enrollment_key); toast(t("copied")); } }, t("copy"))),
+    roomsPanel,
+  ]);
+}
+
+function addTeacherDialog(group) {
+  const u = h("input", { type: "text", autocomplete: "off", style: "width:100%", placeholder: "ivanova" });
+  const nm = h("input", { type: "text", style: "width:100%" });
+  const pw = h("input", { type: "text", autocomplete: "new-password", style: "width:100%" });
+  const close = () => ov.remove();
+  const save = async () => {
+    try {
+      await api("POST", "/api/admin/teachers",
+        { username: u.value.trim(), name: nm.value.trim(), group_id: group.id, password: pw.value });
+      close(); toast(t("t_added")); route();
+    } catch (e) {}
+  };
+  const ov = h("div", { class: "overlay", onclick: (e) => { if (e.target === ov) close(); } },
+    h("div", { class: "panel dialog" },
+      h("div", { class: "row" }, h("h3", { style: "margin:0" }, t("add_teacher") + " – " + group.name), h("div", { class: "spacer" }), h("button", { onclick: close }, "✕")),
+      h("label", { class: "f" }, h("span", {}, t("t_username")), u),
+      h("label", { class: "f" }, h("span", {}, t("t_name")), nm),
+      h("label", { class: "f" }, h("span", {}, t("t_password")), pw),
+      h("p", { class: "muted small" }, t("t_hint")),
+      h("div", { class: "row end", style: "margin-top:10px" }, h("button", { class: "primary", onclick: save }, t("t_save")))));
+  document.body.append(ov);
+  u.focus();
+}
+
 // ------------------------------------------------------------------ учители
 function groupLabel(g) { return (g.client_name ? g.client_name + " · " : "") + g.name; }
 
@@ -977,6 +1062,7 @@ async function route() {
     else if (page === "groups") await viewGroups();
     else if (page === "group") await viewGroup(arg);
     else if (page === "clients") await viewClients();
+    else if (page === "client") await viewClient(arg);
     else if (page === "teachers") await viewTeachers();
     else if (page === "licenses") await viewLicenses();
     else if (page === "events") await viewEvents(params);
