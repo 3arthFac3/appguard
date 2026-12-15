@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>AppGuard — Конзолата стъпка по стъпка</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font: 13.5px/1.6 "Segoe UI", system-ui, sans-serif; color: #1b2733; margin: 0; padding: 0 30px 40px; }
+  h1 { font-size: 26px; margin: 28px 0 2px; color: #16233a; }
+  .sub { color: #6a7889; margin: 0 0 8px; font-size: 13px; }
+  h2 { font-size: 18px; margin: 30px 0 8px; padding: 8px 14px; background: #2f6bed; color: #fff; border-radius: 10px; }
+  h3 { font-size: 14.5px; margin: 14px 0 4px; color: #2457c9; }
+  p { margin: 7px 0; }
+  ol, ul { margin: 6px 0; padding-left: 22px; }
+  li { margin: 4px 0; }
+  code { font-family: Consolas, monospace; background: #eef3fb; padding: 1px 6px; border-radius: 4px; font-size: 12.5px; }
+  .cmd { font-family: Consolas, monospace; display: block; background: #f5f8fc; border-left: 3px solid #2f6bed; padding: 9px 12px; margin: 8px 0; white-space: pre-wrap; word-break: break-word; font-size: 12px; }
+  figure { margin: 12px 0 6px; page-break-inside: avoid; }
+  figure img { width: 100%; border: 1px solid #d7deea; border-radius: 10px; display: block; }
+  figcaption { font-size: 12px; color: #6a7889; margin-top: 5px; text-align: center; }
+  .box { border: 1px solid #e6ecf4; border-radius: 10px; padding: 10px 15px; margin: 10px 0; }
+  .note { background: #eef4fd; border-color: #cfe0fd; }
+  .warn { background: #fdf7ea; border-color: #f0dca8; }
+  .sec { page-break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 12.5px; }
+  th, td { border: 1px solid #e6ecf4; padding: 6px 9px; text-align: left; vertical-align: top; }
+  th { background: #f3f6fb; }
+  .pill { display: inline-block; border-radius: 999px; padding: 1px 9px; font-size: 11.5px; }
+  .pg { background: #e6f6ec; color: #15a34a; } .pa { background: #fdf2e0; color: #d97b06; }
+  footer { margin: 30px 0 0; color: #9aa6b6; font-size: 11.5px; border-top: 1px solid #e6ecf4; padding-top: 8px; }
+  @media print { h2, .cmd, .box, th, .pill { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+
+<h1>AppGuard — Конзолата стъпка по стъпка</h1>
+<p class="sub">Версия 0.5.0-alpha · илюстровано ръководство за всекидневна работа с конзолата</p>
+<div class="box note">Конзолата управлява всички училища от едно място. Компютрите правят само изходящи заявки, затова при клиентите
+<b>не се отварят портове</b>. По-долу всяка стъпка е показана със снимка от конзолата.</div>
+
+<div class="sec">
+<h2>1. Вход в конзолата</h2>
+<p>Отворете адреса на конзолата (напр. <code>https://console.вашафирма.bg</code>) и влезте като <b>admin</b> с паролата,
+която се показва в дневника при първото пускане (<code>docker compose logs console</code>).</p>
+<ul>
+  <li>Веднага <b>сменете паролата</b> (бутон горе вдясно).</li>
+  <li>Локалната парола на всеки компютър остава само там — сървърът не я вижда.</li>
+</ul>
+<figure><img src="shots/00-vhod.jpg" alt="Екран за вход"><figcaption>Екранът за вход в конзолата</figcaption></figure>
+</div>
+
+<div class="sec">
+<h2>2. Табло: раздел „Компютри“</h2>
+<p>Това е началният екран. Горните карти дават бърз преглед, а таблицата показва всеки компютър.</p>
+<table>
+  <tr><th>Карта</th><th>Какво показва</th></tr>
+  <tr><td>Клиенти</td><td>Брой училища/организации, които управлявате.</td></tr>
+  <tr><td>Компютри / Онлайн</td><td>Общо регистрирани и колко са свързани в момента.</td></tr>
+  <tr><td>С блокиране</td><td>Колко компютъра са в режим „Блокиране“ (останалите са в „Наблюдение“).</td></tr>
+  <tr><td>Заключени / Блокирания / Сигнали</td><td>Заключени екрани, спрени програми и сигнали за последните 24 ч.</td></tr>
+</table>
+<p>В таблицата: зелена точка = онлайн; <span class="pill pg">● Блокиране</span> и <span class="pill pa">● Наблюдение</span>
+показват режима; „Политика“ казва дали настройките на компютъра са актуални.</p>
+<figure><img src="shots/01-tablo.jpg" alt="Табло Компютри"><figcaption>Раздел „Компютри“: карти с числа и списък на компютрите</figcaption></figure>
+</div>
+
+<div class="sec">
+<h2>3. Ново училище</h2>
+<p>В раздел <b>Клиенти</b> въведете име на училището и натиснете <b>Добави</b>. Всяко училище получава свой
+<b>ключ за регистрация</b> (с него компютрите се свързват) и показва колко компютъра използва спрямо лиценза.</p>
+<figure><img src="shots/02-klienti.jpg" alt="Клиенти"><figcaption>Раздел „Клиенти“: ключ за регистрация, лиценз, акаунти и бутони за действия</figcaption></figure>
+</div>
+
+<div class="sec">
+<h2>4. Акаунти и пароли на училището</h2>
+<p>При създаване на училище прозорецът <b>„Акаунти“</b> се отваря сам (може да се отвори и по-късно с бутона „Акаунти“).
+Тук задавате акаунтите в Windows:</p>
+<ul>
+  <li><b>Ученически акаунт</b> (по подразбиране <code>Uchenik</code>) и парола — бутонът <b>Генерирай</b> прави лесна парола.</li>
+  <li><b>Учителски акаунт</b> (по подразбиране <code>Uchitel</code>) и парола.</li>
+</ul>
+<p>AppGuard задава тези пароли на <b>всички компютри</b> в училището до минута и създава акаунтите, ако липсват.
+Така след излизане или заключване ученикът влиза отново със същата парола. Ученикът не може да я смени; учителят
+получава профил „Персонал“ във всички кабинети. Администраторските акаунти не се пипат.</p>
+<figure><img src="shots/03-akaunti.jpg" alt="Акаунти"><figcaption>Прозорецът „Акаунти“: ученик и учител с пароли</figcaption></figure>
+</div>
+
+<div class="sec">
+<h2>5. Инсталиране на компютър</h2>
+<p>Бутонът <b>„Инсталиране“</b> при училището дава <b>готова команда</b> — вече съдържа адреса на сървъра и ключа за
+регистрация. Изберете кабинета и дали да започне с блокиране веднага, после натиснете <b>Копирай</b>.</p>
+<ol>
+  <li>Копирайте папката с AppGuard (<code>build</code>) на компютъра.</li>
+  <li>Отворете <b>PowerShell като администратор</b> в тази папка.</li>
+  <li>Поставете командата и натиснете Enter. Компютърът се появява в конзолата до минута.</li>
+</ol>
+<figure><img src="shots/04-instalirane.jpg" alt="Инсталиране"><figcaption>Прозорецът „Инсталиране“: готова команда за конкретното училище и кабинет</figcaption></figure>
+<div class="box warn">Без <code>-ServerUrl</code> компютърът работи самостоятелно (настройки само от AppGuard Admin).
+С отметката „Блокиране веднага“ се добавя <code>-Enforce</code>.</div>
+</div>
+
+<div class="sec">
+<h2>6. Лицензи</h2>
+<p>Лиценз се издава от <b>Клиенти → „Лиценз…“</b> за конкретното училище (брой компютри и валидност). Страница
+<b>Лицензи</b> е регистърът на всички издадени лицензи. Лицензът стига до компютрите сам и конзолата не регистрира
+повече компютри от лимита.</p>
+<figure><img src="shots/05-licenzi.jpg" alt="Лицензи"><figcaption>Раздел „Лицензи“: регистър на издадените лицензи</figcaption></figure>
+</div>
+
+<div class="sec">
+<h2>7. Сървърът (конзолата) — накратко</h2>
+<p>Конзолата се пуска веднъж, с Docker. Два варианта на защита:</p>
+<h3>Вариант А — облачен сървър (VPS) с домейн</h3>
+<div class="cmd">curl -fsSL https://get.docker.com | sh
+git clone https://github.com/&lt;потребител&gt;/appguard.git &amp;&amp; cd appguard/server
+cp .env.example .env            # DOMAIN=console.firma.bg
+docker compose up -d
+docker compose logs console     # началната парола на "admin"</div>
+<h3>Вариант Б — сървър в офиса през Cloudflare Tunnel (без отваряне на портове)</h3>
+<div class="cmd">cp .env.example .env            # TUNNEL_TOKEN от Cloudflare Zero Trust
+docker compose -f docker-compose.cloudflare.yml up -d</div>
+<div class="box warn">Архивирайте редовно <code>server/data/appguard.db</code>. Тайният ключ за лицензи
+(<code>appguard-license-private.xml</code>) и файловете <code>.env</code> и <code>server/data/</code>
+<b>никога</b> не се качват в хранилището. Пълните инструкции са в <code>server/README.md</code>.</div>
+</div>
+
+<footer>AppGuard 0.5.0-alpha · Илюстровано ръководство за конзолата · вътрешен документ</footer>
+</body>
+</html>
