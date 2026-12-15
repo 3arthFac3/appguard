@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.IO.Pipes;
 using System.Text;
@@ -41,6 +42,9 @@ namespace AppGuard.Agent
         private readonly object writerLock = new object();
         private StreamWriter writer; // към услугата (сигнали от уеб филтъра)
         private string lockText;
+        private volatile bool screenOn;
+        private Thread screenThread;
+        private ScreenIndicator indicator;
 
         public AgentContext(string demo)
         {
@@ -177,6 +181,83 @@ namespace AppGuard.Agent
                 f.Show();
                 f.Activate();
             }
+            else if (m.Kind == "ScreenStart") StartScreen();
+            else if (m.Kind == "ScreenStop") StopScreen();
+        }
+
+        // Жив екран: заснемаме екрана и го пращаме на услугата, докато учителят гледа.
+        // На ученика се показва видим надпис, че екранът се наблюдава (прозрачно наблюдение).
+        private void StartScreen()
+        {
+            if (screenOn) return;
+            screenOn = true;
+            if (indicator == null || indicator.IsDisposed) indicator = new ScreenIndicator(config != null ? config.Language : "bg");
+            indicator.Show();
+            screenThread = new Thread(ScreenLoop);
+            screenThread.IsBackground = true;
+            screenThread.Start();
+        }
+
+        private void StopScreen()
+        {
+            screenOn = false;
+            if (indicator != null && !indicator.IsDisposed) { try { indicator.Hide(); } catch { } }
+        }
+
+        private void ScreenLoop()
+        {
+            while (running && screenOn)
+            {
+                string frame = null;
+                try { frame = CaptureBase64(); } catch { }
+                if (frame != null) SendReport(new AgentReport { Kind = "Screen", Frame = frame });
+                for (int i = 0; i < 6 && running && screenOn; i++) Thread.Sleep(45); // ~3-4 кадъра/сек
+            }
+        }
+
+        // Заснема основния екран, смалява до макс. 1152px ширина и го връща като JPEG (base64).
+        private static string CaptureBase64()
+        {
+            Rectangle b = Screen.PrimaryScreen.Bounds;
+            if (b.Width <= 0 || b.Height <= 0) return null;
+            using (Bitmap shot = new Bitmap(b.Width, b.Height, PixelFormat.Format24bppRgb))
+            {
+                using (Graphics g = Graphics.FromImage(shot)) g.CopyFromScreen(b.Location, Point.Empty, b.Size);
+                int maxW = 1152;
+                Bitmap outp = shot;
+                bool scaled = false;
+                if (b.Width > maxW)
+                {
+                    int w = maxW, hh = (int)((long)b.Height * maxW / b.Width);
+                    outp = new Bitmap(w, hh, PixelFormat.Format24bppRgb);
+                    using (Graphics g2 = Graphics.FromImage(outp))
+                    {
+                        g2.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+                        g2.DrawImage(shot, 0, 0, w, hh);
+                    }
+                    scaled = true;
+                }
+                try
+                {
+                    using (MemoryStream ms = new MemoryStream())
+                    {
+                        EncoderParameters ep = new EncoderParameters(1);
+                        ep.Param[0] = new EncoderParameter(System.Drawing.Imaging.Encoder.Quality, 45L);
+                        outp.Save(ms, JpegCodec(), ep);
+                        return Convert.ToBase64String(ms.ToArray());
+                    }
+                }
+                finally { if (scaled) outp.Dispose(); }
+            }
+        }
+
+        private static ImageCodecInfo jpegCodec;
+        private static ImageCodecInfo JpegCodec()
+        {
+            if (jpegCodec == null)
+                foreach (ImageCodecInfo c in ImageCodecInfo.GetImageEncoders())
+                    if (c.FormatID == ImageFormat.Jpeg.Guid) { jpegCodec = c; break; }
+            return jpegCodec;
         }
 
         private void ApplyLock(AgentMessage m)
@@ -216,8 +297,66 @@ namespace AppGuard.Agent
         protected override void Dispose(bool disposing)
         {
             running = false;
-            if (disposing) { lockScreen.Hide(); web.Stop(); tray.Visible = false; tray.Dispose(); invoker.Dispose(); }
+            screenOn = false;
+            if (disposing) { lockScreen.Hide(); web.Stop(); tray.Visible = false; tray.Dispose(); if (indicator != null) indicator.Dispose(); invoker.Dispose(); }
             base.Dispose(disposing);
+        }
+    }
+
+    // Малък надпис в горния край на екрана: показва на ученика, че екранът се наблюдава.
+    internal class ScreenIndicator : Form
+    {
+        protected override bool ShowWithoutActivation { get { return true; } }
+
+        public ScreenIndicator(string lang)
+        {
+            bool en = lang == "en";
+            FormBorderStyle = FormBorderStyle.None;
+            StartPosition = FormStartPosition.Manual;
+            ShowInTaskbar = false;
+            TopMost = true;
+            BackColor = Color.FromArgb(28, 28, 30);
+            AutoSize = true;
+            AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            FlowLayoutPanel row = new FlowLayoutPanel();
+            row.AutoSize = true;
+            row.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            row.Padding = new Padding(12, 6, 12, 6);
+            row.WrapContents = false;
+            Label dot = new Label();
+            dot.AutoSize = true;
+            dot.Margin = new Padding(0, 1, 7, 0);
+            dot.ForeColor = Color.FromArgb(255, 69, 58);
+            dot.Font = new Font("Segoe UI", 10f);
+            dot.Text = "●";
+            Label l = new Label();
+            l.AutoSize = true;
+            l.Margin = new Padding(0);
+            l.ForeColor = Color.White;
+            l.Font = new Font("Segoe UI Semibold", 9.5f);
+            l.Text = en ? "Your screen is being viewed by a teacher" : "Екранът се наблюдава от учител";
+            row.Controls.Add(dot);
+            row.Controls.Add(l);
+            Controls.Add(row);
+        }
+
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            Left = wa.Left + (wa.Width - Width) / 2;
+            Top = wa.Top + 8;
+        }
+
+        protected override CreateParams CreateParams
+        {
+            get
+            {
+                CreateParams cp = base.CreateParams;
+                cp.ExStyle |= 0x08000000; // WS_EX_NOACTIVATE
+                cp.ExStyle |= 0x00000080; // WS_EX_TOOLWINDOW (без бутон в лентата)
+                return cp;
+            }
         }
     }
 

@@ -6,6 +6,7 @@
 отворена заявка /commands, на която сървърът отговаря щом има нещо за него.
 """
 import asyncio
+import base64
 import hashlib
 import json
 import os
@@ -30,6 +31,12 @@ from . import license as lic
 app = FastAPI(title="AppGuard Console", version=VERSION, docs_url=None, redoc_url=None)
 waiters: dict[str, asyncio.Event] = {}
 login_failures: dict[str, list[float]] = {}
+# Жив екран (в паметта, не в базата - кадрите са мимолетни):
+screen_frames: dict[str, tuple[float, bytes]] = {}  # device_id -> (момент, JPEG)
+screen_viewers: dict[str, float] = {}               # device_id -> докога учителят гледа (epoch)
+SCREEN_VIEW_TTL = 12       # секунди след последната заявка на конзолата
+SCREEN_FRAME_FRESH = 15    # по-стар кадър не се показва
+SCREEN_MAX_BYTES = 2_000_000
 
 
 @app.on_event("startup")
@@ -59,6 +66,8 @@ COMMANDS = {
     "logoff": None,        # отпиши потребителите
     "restart": "delay",    # рестарт след N секунди
     "shutdown": "delay",   # изключване след N секунди
+    "screen_start": None,  # започни да изпращаш кадри от екрана (жив екран)
+    "screen_stop": None,   # спри кадрите
 }
 
 
@@ -193,6 +202,21 @@ async def snapshot(device_id: str, request: Request, dev=Depends(device_auth)):
     return {"Ok": True}
 
 
+@app.post("/api/v1/devices/{device_id}/screen")
+async def upload_screen(device_id: str, request: Request, dev=Depends(device_auth)):
+    """Компютърът праща кадър от екрана. Пази се само последният, в паметта. Отговорът казва
+    дали учителят още гледа (Keep) - ако не, компютърът спира да заснема."""
+    b = await request.json()
+    try:
+        data = base64.b64decode(str(b.get("Jpeg") or ""), validate=True)
+    except Exception:
+        raise HTTPException(400, "bad frame")
+    if not data or len(data) > SCREEN_MAX_BYTES:
+        raise HTTPException(400, "bad frame size")
+    screen_frames[device_id] = (time.time(), data)
+    return {"Keep": screen_viewers.get(device_id, 0) > time.time()}
+
+
 @app.post("/api/v1/devices/{device_id}/events")
 async def events(device_id: str, request: Request, dev=Depends(device_auth)):
     items = await request.json()
@@ -223,7 +247,7 @@ async def commands(device_id: str, wait: int = 0, dev=Depends(device_auth)):
         # Рестарт/изключване/отписване не се изпълняват, ако компютърът е бил офлайн повече от 10 минути
         old = (datetime.now(timezone.utc) - timedelta(minutes=10)).isoformat()
         db.ex("""UPDATE commands SET delivered_at = 'expired' WHERE device_id = ? AND delivered_at IS NULL
-                 AND kind IN ('restart', 'shutdown', 'logoff', 'lockscreen', 'message') AND created_at < ?""", device_id, old)
+                 AND kind IN ('restart', 'shutdown', 'logoff', 'lockscreen', 'message', 'screen_start', 'screen_stop') AND created_at < ?""", device_id, old)
         rows = db.q("SELECT id, kind, payload FROM commands WHERE device_id = ? AND delivered_at IS NULL ORDER BY id", device_id)
         if rows:
             db.ex(f"UPDATE commands SET delivered_at = ? WHERE id IN ({','.join(str(r['id']) for r in rows)})", db.now())
@@ -666,6 +690,33 @@ async def device_command(device_id: str, request: Request, admin=Depends(admin_a
     b = await request.json()
     payload = check_command(b.get("kind"), b.get("payload"))
     queue_command(device_id, b["kind"], payload)
+    return {"ok": True}
+
+
+# ---- жив екран (учителят гледа екрана на компютъра)
+@app.post("/api/admin/devices/{device_id}/screen/start")
+def screen_start(device_id: str, admin=Depends(admin_auth)):
+    if not db.q1("SELECT 1 FROM devices WHERE id = ?", device_id):
+        raise HTTPException(404)
+    screen_viewers[device_id] = time.time() + SCREEN_VIEW_TTL
+    queue_command(device_id, "screen_start")
+    return {"ok": True}
+
+
+@app.get("/api/admin/devices/{device_id}/screen")
+def screen_latest(device_id: str, admin=Depends(admin_auth)):
+    screen_viewers[device_id] = time.time() + SCREEN_VIEW_TTL  # всяка заявка подновява гледането
+    fr = screen_frames.get(device_id)
+    if not fr or fr[0] < time.time() - SCREEN_FRAME_FRESH:
+        return Response(status_code=204)
+    return Response(fr[1], media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/admin/devices/{device_id}/screen/stop")
+def screen_stop(device_id: str, admin=Depends(admin_auth)):
+    screen_viewers.pop(device_id, None)
+    screen_frames.pop(device_id, None)
+    queue_command(device_id, "screen_stop")
     return {"ok": True}
 
 

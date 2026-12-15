@@ -97,6 +97,18 @@ namespace AppGuard.Service
         [DataMember] public Policy Policy;
     }
 
+    [DataContract]
+    internal class ScreenUpload
+    {
+        [DataMember] public string Jpeg;   // кадър от екрана (JPEG base64)
+    }
+
+    [DataContract]
+    internal class ScreenResponse
+    {
+        [DataMember] public bool Keep;     // сървърът още ли иска кадри (учителят гледа ли)
+    }
+
     // Онлайн управление. Протоколът е описан в docs/SERVER-API.md.
     // Работи само ако в настройките е включено "Онлайн управление".
     internal class RemoteSync : IDisposable
@@ -117,6 +129,8 @@ namespace AppGuard.Service
         }
         private volatile bool running = true;
         private Thread commandThread;
+        private volatile bool screenOn;   // услугата качва кадри от екрана
+        private Thread screenThread;
 
         public RemoteSync(Guard guard) { this.guard = guard; }
 
@@ -130,6 +144,45 @@ namespace AppGuard.Service
             commandThread.IsBackground = true;
             commandThread.Name = "server-commands";
             commandThread.Start();
+            screenThread = new Thread(ScreenLoop);
+            screenThread.IsBackground = true;
+            screenThread.Name = "screen-upload";
+            screenThread.Start();
+        }
+
+        // Качва кадрите от екрана към сървъра, докато учителят гледа. Токенът на устройството
+        // остава в услугата - агентът само подава кадрите по канала.
+        private void ScreenLoop()
+        {
+            while (running)
+            {
+                if (!screenOn) { Thread.Sleep(300); continue; }
+                string baseUrl; DeviceInfo dev;
+                if (!TryGetServer(out baseUrl, out dev)) { StopScreen(); continue; }
+                string frame = guard.TakeScreenFrame();
+                if (string.IsNullOrEmpty(frame)) { Thread.Sleep(150); continue; }
+                try
+                {
+                    int status;
+                    string body = Http("POST", baseUrl + "/api/v1/devices/" + dev.DeviceId + "/screen", dev.DeviceToken,
+                                       Json.Serialize(new ScreenUpload { Jpeg = frame }, false), out status, 15000);
+                    if (status == 401) { ResetToken(dev); StopScreen(); continue; }
+                    if (status == 200)
+                    {
+                        ScreenResponse r = Json.Deserialize<ScreenResponse>(body);
+                        if (r == null || !r.Keep) { StopScreen(); continue; }
+                    }
+                    else if (status != 202) { StopScreen(); continue; }
+                }
+                catch (Exception ex) { if (running) Log.Error("Жив екран: " + ex.Message); StopScreen(); continue; }
+                Thread.Sleep(250);
+            }
+        }
+
+        private void StopScreen()
+        {
+            screenOn = false;
+            guard.SetScreenCapture(false);
         }
 
         private bool TryGetServer(out string baseUrl, out DeviceInfo dev)
@@ -179,6 +232,8 @@ namespace AppGuard.Service
             }
             else if (c.Kind == "lock") { guard.SetLocked(true, PayloadText(c)); Resync(); }
             else if (c.Kind == "unlock") { guard.SetLocked(false, null); Resync(); }
+            else if (c.Kind == "screen_start") { guard.SetScreenCapture(true); screenOn = true; }
+            else if (c.Kind == "screen_stop") StopScreen();
             else if (c.Kind == "lockscreen") guard.LockWorkstations();
             else if (c.Kind == "logoff") guard.LogoffUsers();
             else if (c.Kind == "restart" || c.Kind == "shutdown")

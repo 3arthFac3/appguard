@@ -190,11 +190,12 @@ namespace AppGuard.Core
     [DataContract]
     public class AgentReport
     {
-        [DataMember] public string Kind;     // WebBlocked | Keyword
+        [DataMember] public string Kind;     // WebBlocked | Keyword | Screen
         [DataMember] public string Url;
         [DataMember] public string Keyword;
         [DataMember] public string Text;
         [DataMember] public string Browser;
+        [DataMember] public string Frame;    // Screen: кадър от екрана (JPEG, base64)
     }
 
     // Съобщение от услугата към агента в сесията на потребителя.

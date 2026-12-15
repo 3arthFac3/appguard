@@ -147,7 +147,7 @@ namespace AppGuard.Service
                 string line;
                 while (running && (line = r.ReadLine()) != null)
                 {
-                    if (line.Length == 0 || line.Length > 16000 || onReport == null) continue;
+                    if (line.Length == 0 || line.Length > 1200000 || onReport == null) continue; // голям лимит заради кадрите от екрана (JPEG base64)
                     AgentReport rep;
                     try { rep = Json.Deserialize<AgentReport>(line); } catch { continue; }
                     if (rep != null) try { onReport(c.SessionId, c.User, rep); } catch (Exception ex) { Log.Error("Сигнал от агента: " + ex.Message); }

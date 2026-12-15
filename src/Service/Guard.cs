@@ -27,6 +27,8 @@ namespace AppGuard.Service
         private Timer agentTimer;
         private readonly Dictionary<int, DateTime> agentStarts = new Dictionary<int, DateTime>();
         private RemoteSync remote;
+        private volatile bool screenActive;      // учителят гледа живия екран
+        private volatile string screenFrameB64;  // последният кадър от агента (JPEG base64)
 
         // PID -> път, за да не проверяваме един процес многократно
         private readonly Dictionary<int, string> seen = new Dictionary<int, string>();
@@ -367,6 +369,11 @@ namespace AppGuard.Service
 
         private void OnAgentReport(int sessionId, ProcessSubject user, AgentReport r)
         {
+            if (r.Kind == "Screen")
+            {
+                if (screenActive && !string.IsNullOrEmpty(r.Frame)) screenFrameB64 = r.Frame;
+                return;
+            }
             if (user == null || (r.Kind != "WebBlocked" && r.Kind != "Keyword")) return;
             // Най-много 30 сигнала в минута от една сесия
             lock (reportRate)
@@ -397,6 +404,24 @@ namespace AppGuard.Service
             Log.Event(ev);
             Log.Info((r.Kind == "Keyword" ? "ДУМА \"" + ev.Keyword + "\": " + ev.Text : "ЗАБРАНЕН САЙТ: " + ev.Url) + " | " + ev.User);
             if (remote != null) remote.PushSoon();
+        }
+
+        // Жив екран: учителят (конзолата) поиска да гледа - казваме на агентите да заснемат.
+        public void SetScreenCapture(bool on)
+        {
+            if (screenActive == on) return;
+            screenActive = on;
+            if (!on) screenFrameB64 = null;
+            if (notify != null) notify.Broadcast(new AgentMessage { Kind = on ? "ScreenStart" : "ScreenStop" });
+            Log.Info(on ? "Жив екран: включен (гледа се от конзолата)." : "Жив екран: изключен.");
+        }
+
+        public bool ScreenActive { get { return screenActive; } }
+
+        // Връща последния кадър и го изчиства (за да не се качва един и същ два пъти).
+        public string TakeScreenFrame()
+        {
+            return System.Threading.Interlocked.Exchange(ref screenFrameB64, null);
         }
 
         private static string Cut(string s, int max)

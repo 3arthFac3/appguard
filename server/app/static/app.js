@@ -51,6 +51,9 @@ const T = {
     devices_in_group: "Компютри в групата",
     act_lock: "🔒 Заключи", act_unlock: "🔓 Отключи", act_lockscreen: "Заключи сесията", act_logoff: "Отпиши потребителя",
     act_restart: "Рестартирай", act_shutdown: "Изключи", act_message: "Съобщение", act_sync: "Синхронизирай",
+    live_screen: "Жив екран", live_waiting: "Изчакване на кадър от компютъра…", live_off: "Спри",
+    live_hint: "Показва екрана на ученика на живо (няколко кадъра в секунда). Ученикът вижда надпис, че екранът се наблюдава.",
+    live_offline: "Компютърът е офлайн – няма да дойде кадър, докато не се свърже.",
     lock_prompt: "Текст на екрана за заключване (по желание):", delay_prompt: "След колко секунди? (0–600)",
     confirm_restart: "Да се РЕСТАРТИРАТ ли избраните компютри? Незапазената работа ще бъде загубена.",
     confirm_shutdown: "Да се ИЗКЛЮЧАТ ли избраните компютри? Незапазената работа ще бъде загубена.",
@@ -130,6 +133,9 @@ const T = {
     devices_in_group: "Computers in the group",
     act_lock: "🔒 Lock", act_unlock: "🔓 Unlock", act_lockscreen: "Lock session", act_logoff: "Sign out user",
     act_restart: "Restart", act_shutdown: "Shut down", act_message: "Message", act_sync: "Sync",
+    live_screen: "Live screen", live_waiting: "Waiting for a frame from the computer…", live_off: "Stop",
+    live_hint: "Shows the student's screen live (a few frames per second). The student sees a notice that the screen is being viewed.",
+    live_offline: "The computer is offline – no frame until it connects.",
     lock_prompt: "Text on the lock screen (optional):", delay_prompt: "After how many seconds? (0–600)",
     confirm_restart: "RESTART the selected computers? Unsaved work will be lost.",
     confirm_shutdown: "SHUT DOWN the selected computers? Unsaved work will be lost.",
@@ -355,6 +361,39 @@ function installDialog(c) {
   document.body.append(ov);
 }
 
+async function liveScreenDialog(id, name, online) {
+  try { await api("POST", `/api/admin/devices/${id}/screen/start`); } catch (e) { return; }
+  const img = h("img", { style: "max-width:100%;max-height:68vh;border-radius:8px;display:none;background:#0b1220" });
+  const status = h("div", { class: "muted small" }, online ? t("live_waiting") : t("live_offline"));
+  let timer = null, curUrl = null, stopped = false;
+  const close = async () => {
+    if (stopped) return; stopped = true;
+    clearInterval(timer);
+    if (curUrl) URL.revokeObjectURL(curUrl);
+    ov.remove();
+    try { await api("POST", `/api/admin/devices/${id}/screen/stop`); } catch (e) { /* няма значение */ }
+  };
+  const tick = async () => {
+    try {
+      const res = await fetch(`/api/admin/devices/${id}/screen`, { headers: { Authorization: "Bearer " + localStorage.getItem("ag_token") } });
+      if (res.status === 200) {
+        const url = URL.createObjectURL(await res.blob());
+        img.src = url; img.style.display = "block"; status.style.display = "none";
+        if (curUrl) URL.revokeObjectURL(curUrl);
+        curUrl = url;
+      }
+    } catch (e) { /* пропускаме един кадър */ }
+  };
+  timer = setInterval(tick, 350);
+  const ov = h("div", { class: "overlay", onclick: (e) => { if (e.target === ov) close(); } },
+    h("div", { class: "panel dialog", style: "width:min(960px,100%)" },
+      h("div", { class: "row" }, h("h3", { style: "margin:0" }, t("live_screen") + " – " + name), h("div", { class: "spacer" }), h("button", { onclick: close }, "✕")),
+      h("p", { class: "muted small" }, t("live_hint")),
+      status, img,
+      h("div", { class: "row", style: "margin-top:10px" }, h("div", { class: "spacer" }), h("button", { class: "primary", onclick: close }, t("live_off")))));
+  document.body.append(ov);
+}
+
 async function downloadLicense(id) {
   const res = await fetch("/api/admin/licenses/" + encodeURIComponent(id) + "/file", { headers: { Authorization: "Bearer " + localStorage.getItem("ag_token") } });
   if (!res.ok) return toast(res.statusText, true);
@@ -513,7 +552,9 @@ async function viewDevice(id) {
     h("div", { class: "row", style: "margin-top:14px" }, h("div", { class: "spacer" }),
       h("button", { class: "small danger", onclick: async () => { if (confirm(t("confirm_delete"))) { await api("DELETE", "/api/admin/devices/" + id); location.hash = "#/devices"; } } }, t("delete"))));
   const control = h("div", { class: "panel" }, h("h3", { style: "margin-top:0" }, t("control")),
-    actionBar((kind, payload) => api("POST", `/api/admin/devices/${id}/commands`, { kind, payload })));
+    actionBar((kind, payload) => api("POST", `/api/admin/devices/${id}/commands`, { kind, payload })),
+    h("div", { class: "row", style: "margin-top:10px" },
+      h("button", { onclick: () => liveScreenDialog(id, d.computer || d.id, d.online) }, "🖥  " + t("live_screen"))));
   const i = d.info || {};
   const fld = (label, value) => h("div", {}, h("div", { class: "muted small" }, t(label)), value || "—");
   const infoPanel = h("div", { class: "panel" }, h("h3", { style: "margin-top:0" }, t("info")), h("div", { class: "grid3" },
