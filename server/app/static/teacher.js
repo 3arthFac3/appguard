@@ -1,0 +1,242 @@
+// AppGuard - учителски изглед (само своя кабинет). Без външни библиотеки.
+"use strict";
+
+const T = {
+  bg: {
+    title: "AppGuard", role: "учител", signin: "Влез", logout: "Изход",
+    username: "Потребител", password: "Парола",
+    online_n: "%d от %d онлайн", no_devices: "В този кабинет още няма компютри.",
+    lock_class: "Заключи класа", msg_class: "Съобщение до класа", unlock_all: "Отключи всички",
+    watch: "Гледай екрана", lock: "Заключи", unlock: "Отключи", message: "Съобщение",
+    locked: "заключен", offline: "офлайн", alert: "сигнал",
+    lock_prompt: "Текст на екрана за заключване (по желание):",
+    msg_prompt: "Съобщение до ученика:", msg_class_prompt: "Съобщение до целия клас:",
+    confirm_lock_class: "Да заключа ли екраните на целия клас?",
+    confirm_unlock_all: "Да отключа ли всички компютри в класа?",
+    sent: "Изпратено", sent_n: "Изпратено до %d компютъра", done: "Готово",
+    live_waiting: "Изчакване на кадър от компютъра…",
+    live_offline: "Компютърът е офлайн – няма да дойде кадър, докато не се свърже.",
+    live_hint: "Виждате екрана на живо. Ученикът вижда надпис, че екранът се наблюдава.",
+    close: "Затвори", no_classroom: "Няма зададен кабинет. Обърнете се към администратора.",
+    ago_s: "преди %d сек.", ago_m: "преди %d мин.", ago_h: "преди %d ч.", ago_d: "преди %d дни", never: "никога",
+  },
+  en: {
+    title: "AppGuard", role: "teacher", signin: "Sign in", logout: "Sign out",
+    username: "Username", password: "Password",
+    online_n: "%d of %d online", no_devices: "No computers in this classroom yet.",
+    lock_class: "Lock the class", msg_class: "Message the class", unlock_all: "Unlock all",
+    watch: "View screen", lock: "Lock", unlock: "Unlock", message: "Message",
+    locked: "locked", offline: "offline", alert: "alert",
+    lock_prompt: "Lock screen text (optional):",
+    msg_prompt: "Message to the student:", msg_class_prompt: "Message to the whole class:",
+    confirm_lock_class: "Lock the screens of the whole class?",
+    confirm_unlock_all: "Unlock all computers in the class?",
+    sent: "Sent", sent_n: "Sent to %d computers", done: "Done",
+    live_waiting: "Waiting for a frame from the computer…",
+    live_offline: "The computer is offline - no frame will arrive until it connects.",
+    live_hint: "You are watching the screen live. The student sees a notice that the screen is being viewed.",
+    close: "Close", no_classroom: "No classroom assigned. Please contact the administrator.",
+    ago_s: "%d s ago", ago_m: "%d min ago", ago_h: "%d h ago", ago_d: "%d days ago", never: "never",
+  },
+};
+let lang = localStorage.getItem("ag_lang") || "bg";
+const t = (k) => (T[lang] && T[lang][k]) || k;
+
+// ------------------------------------------------------------------ помощни
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+    else if (k === "class") el.className = v;
+    else if (k === "value") el.value = v;
+    else if (k === "checked") el.checked = !!v;
+    else el.setAttribute(k, v === true ? "" : v);
+  }
+  for (const c of children.flat()) {
+    if (c === null || c === undefined || c === false) continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+  return el;
+}
+const $app = () => document.getElementById("app");
+const TOKEN = () => localStorage.getItem("ag_teacher_token");
+
+function toast(msg, err) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast" + (err ? " err" : "");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.add("hidden"), 3000);
+}
+
+async function api(method, url, body) {
+  const res = await fetch(url, {
+    method,
+    headers: Object.assign({ "Content-Type": "application/json" },
+      TOKEN() ? { Authorization: "Bearer " + TOKEN() } : {}),
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  if (res.status === 401 && !url.endsWith("/login")) { localStorage.removeItem("ag_teacher_token"); route(); throw new Error("401"); }
+  const data = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
+  if (!res.ok) { const m = (data && data.detail) || res.statusText; toast(m, true); throw new Error(m); }
+  return data;
+}
+
+function ago(iso) {
+  if (!iso) return t("never");
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return t("ago_s").replace("%d", Math.round(s));
+  if (s < 3600) return t("ago_m").replace("%d", Math.round(s / 60));
+  if (s < 86400) return t("ago_h").replace("%d", Math.round(s / 3600));
+  return t("ago_d").replace("%d", Math.round(s / 86400));
+}
+
+// ------------------------------------------------------------------ вход
+function viewLogin() {
+  const u = h("input", { type: "text", autocomplete: "username" });
+  const p = h("input", { type: "password", autocomplete: "current-password" });
+  const submit = async (e) => {
+    e.preventDefault();
+    try {
+      const r = await api("POST", "/api/teacher/login", { username: u.value, password: p.value });
+      localStorage.setItem("ag_teacher_token", r.token);
+      route();
+    } catch (err) {}
+  };
+  $app().replaceChildren(h("div", { class: "login" }, h("form", { class: "panel", onsubmit: submit },
+    h("h1", {}, t("title") + " · " + t("role")),
+    h("label", { class: "f" }, h("span", {}, t("username")), u),
+    h("label", { class: "f" }, h("span", {}, t("password")), p),
+    h("div", { class: "row end" }, h("button", { class: "primary", type: "submit" }, t("signin"))))));
+  u.focus();
+}
+
+// ------------------------------------------------------------------ рамка
+function header(me, online, total) {
+  return h("header", {},
+    h("div", { class: "logo" }, h("span", {}, "AG"), t("title"),
+      h("small", { class: "ver", style: "margin-left:8px" }, t("role"))),
+    h("div", { class: "who" },
+      h("b", {}, me.name || ""), me.classroom ? h("span", { class: "muted" }, " · " + me.classroom) : null),
+    h("div", { class: "right" },
+      h("span", { class: "muted small" }, t("online_n").replace("%d", online).replace("%d", total)),
+      h("button", { class: "small", onclick: () => { lang = lang === "bg" ? "en" : "bg"; localStorage.setItem("ag_lang", lang); route(); } }, lang === "bg" ? "EN" : "BG"),
+      h("button", { class: "small", onclick: async () => { try { await api("POST", "/api/teacher/logout"); } catch (e) {} localStorage.removeItem("ag_teacher_token"); route(); } }, t("logout"))));
+}
+
+async function classCommand(kind, payload) {
+  const r = await api("POST", "/api/teacher/class/command", { kind, payload });
+  toast(t("sent_n").replace("%d", r.sent || 0));
+}
+async function deviceCommand(id, kind, payload) {
+  await api("POST", `/api/teacher/devices/${id}/command`, { kind, payload });
+  toast(t("done"));
+}
+
+// ------------------------------------------------------------------ класът
+let refreshTimer = null;
+
+async function viewClass() {
+  const me = await api("GET", "/api/teacher/me");
+  const devices = await api("GET", "/api/teacher/devices");
+  const online = devices.filter((d) => d.online).length;
+
+  const toolbar = h("div", { class: "toolbar" },
+    h("button", { class: "primary", onclick: async () => {
+      if (!confirm(t("confirm_lock_class"))) return;
+      const txt = prompt(t("lock_prompt"), ""); if (txt === null) return;
+      await classCommand("lock", txt || undefined);
+    } }, "🔒 " + t("lock_class")),
+    h("button", { onclick: async () => {
+      const txt = prompt(t("msg_class_prompt"), ""); if (!txt) return;
+      await classCommand("message", txt);
+    } }, "✉ " + t("msg_class")),
+    h("button", { onclick: async () => {
+      if (!confirm(t("confirm_unlock_all"))) return;
+      await classCommand("unlock");
+      setTimeout(route, 400);
+    } }, "🔓 " + t("unlock_all")));
+
+  const grid = devices.length
+    ? h("div", { class: "scards" }, devices.map((d) => deviceCard(d)))
+    : h("div", { class: "empty" }, me.classroom ? t("no_devices") : t("no_classroom"));
+
+  $app().replaceChildren(header(me, online, devices.length), h("main", {}, toolbar, grid));
+
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => { if (TOKEN() && !document.querySelector(".overlay")) route(); }, 10000);
+}
+
+function deviceCard(d) {
+  const tags = [];
+  if (!d.online) tags.push(h("span", { class: "tag" }, t("offline")));
+  if (d.locked) tags.push(h("span", { class: "tag bad" }, "🔒 " + t("locked")));
+  if (d.alert) tags.push(h("span", { class: "tag warn" }, "⚠ " + t("alert")));
+
+  const watch = h("button", { class: "small", disabled: !d.online, onclick: () => liveDialog(d.id, d.computer || d.id, d.online) },
+    "🖥 " + t("watch"));
+  const lockBtn = d.locked
+    ? h("button", { class: "small", onclick: async () => { await deviceCommand(d.id, "unlock"); setTimeout(route, 400); } }, "🔓 " + t("unlock"))
+    : h("button", { class: "small", onclick: async () => {
+        const txt = prompt(t("lock_prompt"), ""); if (txt === null) return;
+        await deviceCommand(d.id, "lock", txt || undefined); setTimeout(route, 400);
+      } }, "🔒 " + t("lock"));
+  const msgBtn = h("button", { class: "small", onclick: async () => {
+    const txt = prompt(t("msg_prompt"), ""); if (!txt) return;
+    await deviceCommand(d.id, "message", txt);
+  } }, "✉");
+
+  return h("div", { class: "scard" + (d.online ? "" : " off") },
+    h("div", { class: "thumb", onclick: d.online ? () => liveDialog(d.id, d.computer || d.id, d.online) : null },
+      d.locked ? h("div", { class: "ph" }, "🔒") : d.alert ? h("div", { class: "ph warn" }, "⚠") : h("div", { class: "ph" }, d.online ? "🖥" : "—")),
+    h("div", { class: "meta" },
+      h("div", { class: "row", style: "gap:7px;align-items:center" },
+        h("span", { class: "dot" + (d.online ? " on" : "") }),
+        h("b", { style: "font-size:14px" }, d.computer || d.id)),
+      tags.length ? h("div", { class: "row", style: "gap:5px;margin-top:5px" }, tags) : h("div", { class: "muted small", style: "margin-top:5px" }, ago(d.last_seen))),
+    h("div", { class: "cbtns" }, watch, lockBtn, msgBtn));
+}
+
+// ------------------------------------------------------------------ жив екран
+async function liveDialog(id, name, online) {
+  try { await api("POST", `/api/teacher/devices/${id}/screen/start`); } catch (e) { return; }
+  const img = h("img", { style: "max-width:100%;max-height:68vh;border-radius:8px;display:none;background:#0b1220" });
+  const status = h("div", { class: "muted small" }, online ? t("live_waiting") : t("live_offline"));
+  let timer = null, curUrl = null, stopped = false;
+  const close = async () => {
+    if (stopped) return; stopped = true;
+    clearInterval(timer);
+    if (curUrl) URL.revokeObjectURL(curUrl);
+    ov.remove();
+    try { await api("POST", `/api/teacher/devices/${id}/screen/stop`); } catch (e) {}
+    route();
+  };
+  const tick = async () => {
+    try {
+      const res = await fetch(`/api/teacher/devices/${id}/screen`, { headers: { Authorization: "Bearer " + TOKEN() } });
+      if (res.status === 200) {
+        const url = URL.createObjectURL(await res.blob());
+        img.src = url; img.style.display = "block"; status.style.display = "none";
+        if (curUrl) URL.revokeObjectURL(curUrl);
+        curUrl = url;
+      }
+    } catch (e) {}
+  };
+  timer = setInterval(tick, 350);
+  const ov = h("div", { class: "overlay", onclick: (e) => { if (e.target === ov) close(); } },
+    h("div", { class: "panel dialog", style: "width:min(960px,100%)" },
+      h("div", { class: "row" }, h("h3", { style: "margin:0" }, "🖥 " + name), h("div", { class: "spacer" }), h("button", { onclick: close }, "✕")),
+      h("p", { class: "muted small" }, t("live_hint")),
+      status, img,
+      h("div", { class: "row", style: "margin-top:10px" }, h("div", { class: "spacer" }), h("button", { class: "primary", onclick: close }, t("close")))));
+  document.body.append(ov);
+}
+
+// ------------------------------------------------------------------ рутер
+async function route() {
+  document.documentElement.lang = lang;
+  if (!TOKEN()) { clearTimeout(refreshTimer); return viewLogin(); }
+  try { await viewClass(); } catch (e) { if (e.message !== "401") console.error(e); }
+}
+route();

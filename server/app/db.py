@@ -81,6 +81,20 @@ CREATE TABLE IF NOT EXISTS commands (
     created_at TEXT NOT NULL,
     delivered_at TEXT
 );
+-- Учител = отделен вход, вижда и управлява само своя кабинет (група)
+CREATE TABLE IF NOT EXISTS teachers (
+    id INTEGER PRIMARY KEY,
+    username TEXT UNIQUE NOT NULL,
+    name TEXT,
+    group_id INTEGER REFERENCES groups(id) ON DELETE CASCADE,
+    password_hash TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS teacher_sessions (
+    token_hash TEXT PRIMARY KEY,
+    teacher_id INTEGER NOT NULL REFERENCES teachers(id) ON DELETE CASCADE,
+    expires_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS counters (name TEXT PRIMARY KEY, value INTEGER NOT NULL);
 """
 

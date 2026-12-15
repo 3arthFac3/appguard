@@ -70,6 +70,9 @@ COMMANDS = {
     "screen_stop": None,   # спри кадрите
 }
 
+# Командите, които учителят има право да праща (само за неговия кабинет)
+TEACHER_COMMANDS = {"lock", "unlock", "message"}
+
 
 def check_command(kind, payload):
     if kind not in COMMANDS:
@@ -720,6 +723,202 @@ def screen_stop(device_id: str, admin=Depends(admin_auth)):
     return {"ok": True}
 
 
+# ---- учители (отделен вход, ограничен до своя кабинет/група)
+def _online(last_seen) -> bool:
+    cutoff = (datetime.now(timezone.utc) - timedelta(seconds=ONLINE_SECONDS)).isoformat()
+    return bool(last_seen) and last_seen > cutoff
+
+
+@app.get("/api/admin/teachers")
+def list_teachers(admin=Depends(admin_auth)):
+    rows = db.q("""SELECT te.id, te.username, te.name, te.group_id, te.created_at,
+                          g.name AS group_name, c.id AS client_id, c.name AS client_name
+                   FROM teachers te LEFT JOIN groups g ON g.id = te.group_id
+                   LEFT JOIN clients c ON c.id = g.client_id
+                   ORDER BY c.name, g.name, te.username""")
+    return [dict(r) for r in rows]
+
+
+def _teacher_username(v: str) -> str:
+    u = (v or "").strip().lower()
+    if len(u) < 3 or len(u) > 40 or not all(ch.isalnum() or ch in "._-" for ch in u):
+        raise HTTPException(400, "invalid username (letters, digits, . _ - ; 3-40)")
+    return u
+
+
+@app.post("/api/admin/teachers")
+async def create_teacher(request: Request, admin=Depends(admin_auth)):
+    b = await request.json()
+    username = _teacher_username(b.get("username"))
+    name = str(b.get("name") or "").strip()[:100]
+    group_id = b.get("group_id")
+    pw = str(b.get("password") or "")
+    if not group_id or not db.q1("SELECT 1 FROM groups WHERE id = ?", group_id):
+        raise HTTPException(400, "group required")
+    if len(pw) < 6:
+        raise HTTPException(400, "password must be at least 6 characters")
+    if db.q1("SELECT 1 FROM teachers WHERE username = ?", username):
+        raise HTTPException(409, "username already exists")
+    tid = db.ex("INSERT INTO teachers(username, name, group_id, password_hash, created_at) VALUES(?,?,?,?,?)",
+                username, name, int(group_id), db.hash_password(pw), db.now())
+    return {"id": tid}
+
+
+@app.put("/api/admin/teachers/{tid}")
+async def update_teacher(tid: int, request: Request, admin=Depends(admin_auth)):
+    if not db.q1("SELECT 1 FROM teachers WHERE id = ?", tid):
+        raise HTTPException(404)
+    b = await request.json()
+    if "name" in b:
+        db.ex("UPDATE teachers SET name = ? WHERE id = ?", str(b.get("name") or "").strip()[:100], tid)
+    if "group_id" in b and b.get("group_id"):
+        if not db.q1("SELECT 1 FROM groups WHERE id = ?", b["group_id"]):
+            raise HTTPException(400, "group not found")
+        db.ex("UPDATE teachers SET group_id = ? WHERE id = ?", int(b["group_id"]), tid)
+    if b.get("password"):
+        if len(str(b["password"])) < 6:
+            raise HTTPException(400, "password must be at least 6 characters")
+        db.ex("UPDATE teachers SET password_hash = ? WHERE id = ?", db.hash_password(str(b["password"])), tid)
+        db.ex("DELETE FROM teacher_sessions WHERE teacher_id = ?", tid)  # старите входове спират
+    return {"ok": True}
+
+
+@app.delete("/api/admin/teachers/{tid}")
+def delete_teacher(tid: int, admin=Depends(admin_auth)):
+    db.ex("DELETE FROM teachers WHERE id = ?", tid)
+    db.ex("DELETE FROM teacher_sessions WHERE teacher_id = ?", tid)
+    return {"ok": True}
+
+
+# ---------------------------------------------------- учителски API (вход + неговия кабинет)
+def teacher_auth(authorization: str = Header(default="")):
+    if not authorization.startswith("Bearer "):
+        raise HTTPException(401, "login required")
+    row = db.q1("SELECT * FROM teacher_sessions WHERE token_hash = ?", db.hash_token(authorization[7:]))
+    if not row or row["expires_at"] < db.now():
+        raise HTTPException(401, "session expired")
+    te = db.q1("SELECT * FROM teachers WHERE id = ?", row["teacher_id"])
+    if not te:
+        raise HTTPException(401, "session expired")
+    return te
+
+
+def teacher_group(te):
+    if not te["group_id"]:
+        return None
+    return db.q1("""SELECT g.id, g.name AS group_name, c.name AS client_name
+                    FROM groups g LEFT JOIN clients c ON c.id = g.client_id WHERE g.id = ?""", te["group_id"])
+
+
+def teacher_device_or_404(te, device_id: str):
+    r = db.q1("SELECT * FROM devices WHERE id = ? AND group_id = ?", device_id, te["group_id"])
+    if not r:
+        raise HTTPException(404)
+    return r
+
+
+@app.post("/api/teacher/login")
+async def teacher_login(request: Request):
+    ip = "t:" + client_ip(request)
+    recent = [x for x in login_failures.get(ip, []) if x > time.time() - 900]
+    if len(recent) >= 10:
+        raise HTTPException(429, "too many attempts, try again later")
+    b = await request.json()
+    te = db.q1("SELECT * FROM teachers WHERE username = ?", str(b.get("username", "")).strip().lower())
+    if not te or not db.verify_password(str(b.get("password", "")), te["password_hash"]):
+        login_failures[ip] = recent + [time.time()]
+        await asyncio.sleep(1)
+        raise HTTPException(401, "wrong username or password")
+    login_failures.pop(ip, None)
+    token = db.new_token()
+    exp = (datetime.now(timezone.utc) + timedelta(hours=12)).isoformat()
+    db.ex("DELETE FROM teacher_sessions WHERE expires_at < ?", db.now())
+    db.ex("INSERT INTO teacher_sessions(token_hash, teacher_id, expires_at) VALUES(?,?,?)", db.hash_token(token), te["id"], exp)
+    g = teacher_group(te)
+    return {"token": token, "name": te["name"] or te["username"],
+            "classroom": g["group_name"] if g else None, "client": g["client_name"] if g else None}
+
+
+@app.post("/api/teacher/logout")
+def teacher_logout(authorization: str = Header(default=""), te=Depends(teacher_auth)):
+    db.ex("DELETE FROM teacher_sessions WHERE token_hash = ?", db.hash_token(authorization[7:]))
+    return {"ok": True}
+
+
+@app.get("/api/teacher/me")
+def teacher_me(te=Depends(teacher_auth)):
+    g = teacher_group(te)
+    return {"name": te["name"] or te["username"],
+            "classroom": g["group_name"] if g else None, "client": g["client_name"] if g else None}
+
+
+@app.get("/api/teacher/devices")
+def teacher_devices(te=Depends(teacher_auth)):
+    if not te["group_id"]:
+        return []
+    rows = db.q("SELECT id, computer, last_seen, locked FROM devices WHERE group_id = ? ORDER BY computer", te["group_id"])
+    # Скорошни сигнали (забранени думи/сайтове) за по 1 точка на карта
+    since = (datetime.now(timezone.utc) - timedelta(minutes=5)).isoformat()
+    alert_rows = db.q("""SELECT DISTINCT e.device_id FROM events e JOIN devices d ON d.id = e.device_id
+                         WHERE d.group_id = ? AND e.action IN ('Keyword', 'WebBlocked') AND e.time > ?""",
+                      te["group_id"], since)
+    alerted = {r["device_id"] for r in alert_rows}
+    return [{"id": r["id"], "computer": r["computer"], "online": _online(r["last_seen"]),
+             "locked": bool(r["locked"]), "last_seen": r["last_seen"], "alert": r["id"] in alerted} for r in rows]
+
+
+@app.post("/api/teacher/devices/{device_id}/command")
+async def teacher_device_command(device_id: str, request: Request, te=Depends(teacher_auth)):
+    teacher_device_or_404(te, device_id)
+    b = await request.json()
+    kind = b.get("kind")
+    if kind not in TEACHER_COMMANDS:
+        raise HTTPException(400, "command not allowed")
+    payload = check_command(kind, b.get("payload"))
+    queue_command(device_id, kind, payload)
+    return {"ok": True}
+
+
+@app.post("/api/teacher/class/command")
+async def teacher_class_command(request: Request, te=Depends(teacher_auth)):
+    b = await request.json()
+    kind = b.get("kind")
+    if kind not in TEACHER_COMMANDS:
+        raise HTTPException(400, "command not allowed")
+    payload = check_command(kind, b.get("payload"))
+    devs = db.q("SELECT id FROM devices WHERE group_id = ?", te["group_id"]) if te["group_id"] else []
+    for d in devs:
+        queue_command(d["id"], kind, payload)
+    return {"sent": len(devs)}
+
+
+@app.post("/api/teacher/devices/{device_id}/screen/start")
+def teacher_screen_start(device_id: str, te=Depends(teacher_auth)):
+    teacher_device_or_404(te, device_id)
+    screen_viewers[device_id] = time.time() + SCREEN_VIEW_TTL
+    queue_command(device_id, "screen_start")
+    return {"ok": True}
+
+
+@app.get("/api/teacher/devices/{device_id}/screen")
+def teacher_screen_latest(device_id: str, te=Depends(teacher_auth)):
+    teacher_device_or_404(te, device_id)
+    screen_viewers[device_id] = time.time() + SCREEN_VIEW_TTL
+    fr = screen_frames.get(device_id)
+    if not fr or fr[0] < time.time() - SCREEN_FRAME_FRESH:
+        return Response(status_code=204)
+    return Response(fr[1], media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/teacher/devices/{device_id}/screen/stop")
+def teacher_screen_stop(device_id: str, te=Depends(teacher_auth)):
+    teacher_device_or_404(te, device_id)
+    screen_viewers.pop(device_id, None)
+    screen_frames.pop(device_id, None)
+    queue_command(device_id, "screen_stop")
+    return {"ok": True}
+
+
 # ---- събития
 @app.get("/api/admin/events")
 def list_events(device_id: str | None = None, client_id: int | None = None, action: str | None = None,
@@ -796,9 +995,14 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 async def no_cache_static(request: Request, call_next):
     # След обновяване на конзолата браузърът трябва да вземе новия интерфейс
     response = await call_next(request)
-    if request.url.path == "/" or request.url.path.startswith("/static/"):
+    if request.url.path in ("/", "/teacher") or request.url.path.startswith("/static/"):
         response.headers["Cache-Control"] = "no-cache"
     return response
+
+
+@app.get("/teacher")
+def teacher_index():
+    return FileResponse(os.path.join(STATIC, "teacher.html"), headers={"Cache-Control": "no-store"})
 
 
 @app.get("/")

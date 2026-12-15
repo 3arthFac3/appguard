@@ -84,6 +84,12 @@ const T = {
     lic_expired: "ИЗТЕКЪЛ", lt_Trial: "пробен: %d дни", lt_Grace: "лицензът изтича: %d дни", lt_Expired: "без лиценз – без защита",
     lt_TrialOver: "без лиценз – без защита", lt_Invalid: "невалиден лиценз – без защита", lic_limit: "Лимит компютри",
     ago_s: "преди %d сек.", ago_m: "преди %d мин.", ago_h: "преди %d ч.", ago_d: "преди %d дни", never: "никога",
+    nav_teachers: "Учители", teachers_title: "Учители", new_teacher: "Нов учител",
+    t_username: "Потребител за вход", t_name: "Име (по желание)", t_classroom: "Кабинет (група)", t_password: "Парола (поне 6 символа)",
+    t_reset_pw: "Нова парола (празно = без промяна)", t_created: "Създаден", t_edit: "Промени", t_save: "Запази учителя",
+    no_teachers: "Още няма учители. Добавете учител и го свържете с кабинет – той ще вижда само неговите компютри.",
+    teacher_link: "Учителите влизат на:", t_choose_group: "Изберете кабинет", t_added: "Учителят е добавен",
+    t_updated: "Запазено", t_group_req: "Изберете кабинет за учителя.", t_hint: "Учителят вижда екраните на своя кабинет и може да заключва/пише само на него.",
   },
   en: {
     login: "Sign in", username: "Username", password: "Password", signin: "Sign in", logout: "Sign out",
@@ -166,6 +172,12 @@ const T = {
     lic_expired: "EXPIRED", lt_Trial: "trial: %d days", lt_Grace: "licence ends in %d days", lt_Expired: "no licence – unprotected",
     lt_TrialOver: "no licence – unprotected", lt_Invalid: "invalid licence – unprotected", lic_limit: "Computer limit",
     ago_s: "%d s ago", ago_m: "%d min ago", ago_h: "%d h ago", ago_d: "%d days ago", never: "never",
+    nav_teachers: "Teachers", teachers_title: "Teachers", new_teacher: "New teacher",
+    t_username: "Login username", t_name: "Name (optional)", t_classroom: "Classroom (group)", t_password: "Password (at least 6 characters)",
+    t_reset_pw: "New password (blank = unchanged)", t_created: "Created", t_edit: "Edit", t_save: "Save teacher",
+    no_teachers: "No teachers yet. Add a teacher and link a classroom - they will see only its computers.",
+    teacher_link: "Teachers sign in at:", t_choose_group: "Choose a classroom", t_added: "Teacher added",
+    t_updated: "Saved", t_group_req: "Choose a classroom for the teacher.", t_hint: "A teacher sees the screens of their classroom and can lock/message only it.",
   },
 };
 let lang = localStorage.getItem("ag_lang") || "bg";
@@ -206,6 +218,7 @@ const NAV_ICONS = {
   alerts:   '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
   events:   '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2 2M17.1 17.1l2 2M19.1 4.9l-2 2M6.9 17.1l-2 2"/>',
+  teachers: '<path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0-1-5.8M21 20a6 6 0 0 0-5-5.9"/>',
 };
 
 function toast(msg, err) {
@@ -459,7 +472,7 @@ function lockTag(d) { return d.locked ? h("span", { class: "tag bad" }, "🔒 " 
 
 // ------------------------------------------------------------------ рамка
 function layout(active, content) {
-  const nav = [["devices", "nav_devices"], ["groups", "nav_groups"], ["clients", "nav_clients"], ["licenses", "nav_licenses"], ["alerts", "nav_alerts"], ["events", "nav_events"], ["settings", "nav_settings"]];
+  const nav = [["devices", "nav_devices"], ["groups", "nav_groups"], ["clients", "nav_clients"], ["teachers", "nav_teachers"], ["licenses", "nav_licenses"], ["alerts", "nav_alerts"], ["events", "nav_events"], ["settings", "nav_settings"]];
   $app().replaceChildren(
     h("header", {},
       h("div", { class: "logo" }, h("span", {}, "AG"), "AppGuard Console", h("small", { class: "ver" }, VERSION)),
@@ -879,6 +892,77 @@ function viewSettings() {
 }
 
 // ------------------------------------------------------------------ маршрути
+// ------------------------------------------------------------------ учители
+function groupLabel(g) { return (g.client_name ? g.client_name + " · " : "") + g.name; }
+
+async function viewTeachers() {
+  const [teachers, groups] = await Promise.all([
+    api("GET", "/api/admin/teachers"), api("GET", "/api/admin/groups")]);
+  const u = h("input", { type: "text", autocomplete: "off", placeholder: "ivanova" });
+  const nm = h("input", { type: "text", autocomplete: "off" });
+  const gsel = h("select", {}, h("option", { value: "" }, t("t_choose_group")),
+    groups.map((g) => h("option", { value: g.id }, groupLabel(g))));
+  const pw = h("input", { type: "text", autocomplete: "new-password" });
+  const add = async () => {
+    if (!gsel.value) { toast(t("t_group_req"), true); return; }
+    try {
+      await api("POST", "/api/admin/teachers",
+        { username: u.value.trim(), name: nm.value.trim(), group_id: Number(gsel.value), password: pw.value });
+      toast(t("t_added")); route();
+    } catch (e) {}
+  };
+  const loginUrl = location.origin + "/teacher";
+  const form = h("div", { class: "panel" },
+    h("h3", { style: "margin-top:0" }, t("new_teacher")),
+    h("div", { class: "grid2" },
+      h("label", { class: "f" }, h("span", {}, t("t_username")), u),
+      h("label", { class: "f" }, h("span", {}, t("t_name")), nm),
+      h("label", { class: "f" }, h("span", {}, t("t_classroom")), gsel),
+      h("label", { class: "f" }, h("span", {}, t("t_password")), pw)),
+    h("p", { class: "muted small" }, t("t_hint")),
+    h("div", { class: "row end" }, h("button", { class: "primary", onclick: add }, t("add"))));
+  const table = teachers.length ? h("div", { class: "table-wrap" }, h("table", {},
+    h("thead", {}, h("tr", {}, h("th", {}, t("t_name")), h("th", {}, t("t_username")), h("th", {}, t("t_classroom")),
+      h("th", {}, t("t_created")), h("th", {}))),
+    h("tbody", {}, teachers.map((te) => h("tr", {},
+      h("td", {}, te.name || "—"),
+      h("td", {}, h("span", { class: "key" }, te.username)),
+      h("td", {}, te.group_id ? (te.client_name ? te.client_name + " · " : "") + (te.group_name || "") : h("span", { class: "tag warn" }, t("no_group"))),
+      h("td", { class: "muted small" }, ago(te.created_at)),
+      h("td", {}, h("div", { class: "row", style: "justify-content:flex-end;gap:7px" },
+        h("button", { class: "small", onclick: () => teacherDialog(te, groups) }, t("t_edit")),
+        h("button", { class: "small danger", onclick: async () => { if (confirm(t("confirm_delete"))) { await api("DELETE", "/api/admin/teachers/" + te.id); route(); } } }, t("delete"))))))))) 
+    : h("div", { class: "empty" }, t("no_teachers"));
+  layout("teachers", [
+    h("h1", {}, t("teachers_title")),
+    h("div", { class: "notice" }, t("teacher_link") + " ", h("a", { href: loginUrl, target: "_blank" }, loginUrl)),
+    form, table,
+  ]);
+}
+
+function teacherDialog(te, groups) {
+  const nm = h("input", { type: "text", value: te.name || "", style: "width:100%" });
+  const gsel = h("select", { style: "width:100%" },
+    groups.map((g) => h("option", { value: g.id, selected: g.id === te.group_id }, groupLabel(g))));
+  const pw = h("input", { type: "text", autocomplete: "new-password", style: "width:100%" });
+  const close = () => ov.remove();
+  const save = async () => {
+    try {
+      await api("PUT", "/api/admin/teachers/" + te.id,
+        { name: nm.value.trim(), group_id: Number(gsel.value) || te.group_id, password: pw.value || undefined });
+      close(); toast(t("t_updated")); route();
+    } catch (e) {}
+  };
+  const ov = h("div", { class: "overlay", onclick: (e) => { if (e.target === ov) close(); } },
+    h("div", { class: "panel dialog" },
+      h("div", { class: "row" }, h("h3", { style: "margin:0" }, (te.name || te.username)), h("div", { class: "spacer" }), h("button", { onclick: close }, "✕")),
+      h("label", { class: "f" }, h("span", {}, t("t_name")), nm),
+      h("label", { class: "f" }, h("span", {}, t("t_classroom")), gsel),
+      h("label", { class: "f" }, h("span", {}, t("t_reset_pw")), pw),
+      h("div", { class: "row end", style: "margin-top:10px" }, h("button", { class: "primary", onclick: save }, t("t_save")))));
+  document.body.append(ov);
+}
+
 async function route() {
   document.documentElement.lang = lang;
   if (!localStorage.getItem("ag_token")) return viewLogin();
@@ -893,6 +977,7 @@ async function route() {
     else if (page === "groups") await viewGroups();
     else if (page === "group") await viewGroup(arg);
     else if (page === "clients") await viewClients();
+    else if (page === "teachers") await viewTeachers();
     else if (page === "licenses") await viewLicenses();
     else if (page === "events") await viewEvents(params);
     else if (page === "alerts") await viewAlerts();

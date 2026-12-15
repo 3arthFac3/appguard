@@ -144,3 +144,20 @@ textarea:disabled { opacity: .5; }
   .panel.dialog { max-height: calc(100vh - 20px); }
   h1 { font-size: 20px; }
 }
+
+/* ======================= Учителски изглед (teacher.html) ======================= */
+header .who { margin-left: 18px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.toolbar button { border-radius: 999px; }
+
+.scards { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
+.scard { background: var(--panel); border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; display: flex; flex-direction: column; }
+.scard.off { opacity: .62; }
+.scard .thumb { aspect-ratio: 16/10; background: #0b1220; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.scard.off .thumb { cursor: default; }
+.scard .thumb .ph { font-size: 34px; filter: grayscale(.2); opacity: .9; }
+.scard .thumb .ph.warn { color: var(--warn); }
+.scard .meta { padding: 10px 12px 4px; }
+.scard .cbtns { display: flex; gap: 6px; padding: 8px 12px 12px; margin-top: auto; }
+.scard .cbtns button { flex: 1; padding: 6px 8px; }
+.scard .cbtns button[disabled] { opacity: .5; cursor: default; }
