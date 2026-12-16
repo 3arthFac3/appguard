@@ -18,9 +18,10 @@ const T = {
     wf_presets: "Добави готов списък:", p_social: "Социални мрежи", p_video: "Видео", p_games: "Игри", p_chat: "Чат", p_adult: "Сайтове за възрастни",
     wf_hint: "Работи в Microsoft Edge, Google Chrome и Brave. Не разрешавайте други браузъри (напр. Firefox, Opera) в правилата на профила – иначе филтърът може да се заобиколи.",
     notif_on: "Известия на работния плот", notif_ok: "Известията са включени", new_alert: "Нов сигнал",
-    nav_devices: "Компютри", nav_groups: "Групи и политики", nav_clients: "Клиенти", nav_events: "Събития", nav_settings: "Настройки",
+    nav_devices: "Компютри", nav_groups: "Групи и политики", nav_clients: "Училища", nav_events: "Събития", nav_settings: "Настройки",
+    set_lic_hint: "Лицензите на всички училища.", set_ev_hint: "Пълен дневник на събитията и алармите.", open_link: "Отвори →",
     c_clients: "Клиенти", c_devices: "Компютри", c_online: "Онлайн", c_enforcing: "С блокиране", c_blocked: "Блокирания (24 ч.)",
-    all_clients: "Всички клиенти", computer: "Компютър", client: "Клиент", group: "Група", mode: "Режим", policy: "Политика",
+    all_clients: "Всички училища", computer: "Компютър", client: "Училище", group: "Зала", mode: "Режим", policy: "Политика",
     last_seen: "Последно", version: "Версия", enforce: "Блокиране", audit: "Наблюдение", synced: "актуална", pending: "изчаква",
     local: "локална", no_group: "без група", no_devices: "Още няма компютри. Добавете клиент и въведете ключа му в AppGuard на компютъра.",
     sync_now: "Синхронизирай сега", send_message: "Изпрати съобщение", message_prompt: "Текст на съобщението до потребителите:",
@@ -42,7 +43,7 @@ const T = {
     new_profile: "Нов профил", profile_name: "Име на профила", assignments_hint: "Име на локален акаунт (напр. Uchitel). Важи на всички компютри в групата.",
     account: "Акаунт", company: "Фирма", phone: "Телефон", email: "Имейл", website: "Уебсайт",
     msg_bg: "Съобщение (BG) – празно = стандартно", msg_en: "Съобщение (EN) – празно = стандартно",
-    clients_title: "Клиенти (организации)", new_client: "Нов клиент", client_name: "Име (напр. СУ „Христо Ботев“)",
+    clients_title: "Училища", new_client: "Ново училище", client_name: "Име (напр. СУ „Христо Ботев“)",
     enroll_key: "Ключ за регистрация", new_key: "Нов ключ", copy: "Копирай", copied: "Копирано",
     enroll_hint: "На всеки компютър: AppGuard Admin → Настройки → Онлайн управление: адрес на сървъра + ключа на клиента + група.",
     server_url: "Адрес на сървъра", events_title: "Събития", only_blocked: "Само блокираните",
@@ -112,9 +113,10 @@ const T = {
     wf_presets: "Add a ready-made list:", p_social: "Social media", p_video: "Video", p_games: "Games", p_chat: "Chat", p_adult: "Adult sites",
     wf_hint: "Works in Microsoft Edge, Google Chrome and Brave. Do not allow other browsers (e.g. Firefox, Opera) in the profile rules, or the filter can be bypassed.",
     notif_on: "Desktop notifications", notif_ok: "Notifications are on", new_alert: "New alert",
-    nav_devices: "Computers", nav_groups: "Groups & policies", nav_clients: "Clients", nav_events: "Events", nav_settings: "Settings",
+    nav_devices: "Computers", nav_groups: "Groups & policies", nav_clients: "Schools", nav_events: "Events", nav_settings: "Settings",
+    set_lic_hint: "Licences across all schools.", set_ev_hint: "Full log of events and alerts.", open_link: "Open →",
     c_clients: "Clients", c_devices: "Computers", c_online: "Online", c_enforcing: "Enforcing", c_blocked: "Blocked (24 h)",
-    all_clients: "All clients", computer: "Computer", client: "Client", group: "Group", mode: "Mode", policy: "Policy",
+    all_clients: "All schools", computer: "Computer", client: "School", group: "Room", mode: "Mode", policy: "Policy",
     last_seen: "Last seen", version: "Version", enforce: "Enforce", audit: "Monitor", synced: "up to date", pending: "pending",
     local: "local", no_group: "no group", no_devices: "No computers yet. Add a client and enter its key in AppGuard on the computer.",
     sync_now: "Sync now", send_message: "Send message", message_prompt: "Message text for the users:",
@@ -136,7 +138,7 @@ const T = {
     new_profile: "New profile", profile_name: "Profile name", assignments_hint: "Local account name (e.g. Uchitel). Applies on every computer in the group.",
     account: "Account", company: "Company", phone: "Phone", email: "E-mail", website: "Website",
     msg_bg: "Message (BG) – empty = default", msg_en: "Message (EN) – empty = default",
-    clients_title: "Clients (organisations)", new_client: "New client", client_name: "Name (e.g. Hristo Botev School)",
+    clients_title: "Schools", new_client: "New school", client_name: "Name (e.g. Hristo Botev School)",
     enroll_key: "Enrollment key", new_key: "New key", copy: "Copy", copied: "Copied",
     enroll_hint: "On each computer: AppGuard Admin → Settings → Online management: server URL + client key + group.",
     server_url: "Server URL", events_title: "Events", only_blocked: "Blocked only",
@@ -544,7 +546,7 @@ function lockTag(d) { return d.locked ? h("span", { class: "tag bad" }, "🔒 " 
 
 // ------------------------------------------------------------------ рамка
 function layout(active, content) {
-  const nav = [["devices", "nav_devices"], ["groups", "nav_groups"], ["clients", "nav_clients"], ["teachers", "nav_teachers"], ["licenses", "nav_licenses"], ["alerts", "nav_alerts"], ["events", "nav_events"], ["settings", "nav_settings"]];
+  const nav = [["clients", "nav_clients"], ["devices", "nav_devices"], ["alerts", "nav_alerts"], ["settings", "nav_settings"]];
   $app().replaceChildren(
     h("header", {},
       h("div", { class: "logo" }, h("span", {}, "AG"), "AppGuard Console", h("small", { class: "ver" }, VERSION)),
@@ -565,7 +567,7 @@ function viewLogin() {
     try {
       const r = await api("POST", "/api/admin/login", { username: u.value, password: p.value });
       localStorage.setItem("ag_token", r.token);
-      location.hash = "#/devices"; route(); alerts.last = 0; pollAlerts();
+      location.hash = "#/clients"; route(); alerts.last = 0; pollAlerts();
     } catch (err) {}
   };
   $app().replaceChildren(h("div", { class: "login" }, h("form", { class: "panel", onsubmit: submit },
@@ -733,7 +735,7 @@ async function viewAlerts() {
   const events = await api("GET", "/api/admin/events?limit=500&action=web");
   const nbtn = window.Notification ? (Notification.permission === "granted" ? h("span", { class: "tag ok" }, "✓ " + t("notif_ok"))
     : h("button", { onclick: async () => { await Notification.requestPermission(); route(); } }, "🔔 " + t("notif_on"))) : null;
-  layout("alerts", [h("div", { class: "row" }, h("h1", {}, t("alerts_title")), h("div", { class: "spacer" }), nbtn), eventsTable(events, true)]);
+  layout("alerts", [h("div", { class: "row" }, h("h1", {}, t("alerts_title")), h("div", { class: "spacer" }), h("a", { href: "#/events", class: "btn small" }, t("nav_events")), nbtn), eventsTable(events, true)]);
 }
 
 // ------------------------------------------------------------------ клиенти
@@ -963,7 +965,15 @@ function viewSettings() {
     h("h3", { style: "margin-top:0" }, t("change_pw")),
     h("label", { class: "f" }, h("span", {}, t("old_pw")), o),
     h("label", { class: "f" }, h("span", {}, t("new_pw")), n),
-    h("div", { class: "row end" }, h("button", { class: "primary", onclick: async () => { await api("POST", "/api/admin/password", { old: o.value, new: n.value }); o.value = n.value = ""; toast(t("saved")); } }, t("save"))))]);
+    h("div", { class: "row end" }, h("button", { class: "primary", onclick: async () => { await api("POST", "/api/admin/password", { old: o.value, new: n.value }); o.value = n.value = ""; toast(t("saved")); } }, t("save")))),
+    h("div", { class: "panel", style: "max-width:420px" },
+      h("h3", { style: "margin-top:0" }, t("nav_licenses")),
+      h("p", { class: "muted small" }, t("set_lic_hint")),
+      h("a", { href: "#/licenses", class: "btn small" }, t("open_link"))),
+    h("div", { class: "panel", style: "max-width:420px" },
+      h("h3", { style: "margin-top:0" }, t("nav_events")),
+      h("p", { class: "muted small" }, t("set_ev_hint")),
+      h("a", { href: "#/events", class: "btn small" }, t("open_link")))]);
 }
 
 // ------------------------------------------------------------------ маршрути
@@ -1118,7 +1128,7 @@ function teacherDialog(te, groups) {
 async function route() {
   document.documentElement.lang = lang;
   if (!localStorage.getItem("ag_token")) return viewLogin();
-  const hash = location.hash.replace(/^#\/?/, "") || "devices";
+  const hash = location.hash.replace(/^#\/?/, "") || "clients";
   const [path, query] = hash.split("?");
   const params = new URLSearchParams(query || "");
   const [page, arg] = path.split("/");
@@ -1139,7 +1149,7 @@ async function route() {
   } catch (e) { if (e.message !== "401") console.error(e); }
 }
 window.addEventListener("hashchange", route);
-setInterval(() => { const pg = (location.hash.replace(/^#\/?/, "") || "devices").split(/[/?]/)[0];
+setInterval(() => { const pg = (location.hash.replace(/^#\/?/, "") || "clients").split(/[/?]/)[0];
   if (localStorage.getItem("ag_token") && (pg === "devices" || pg === "device") && !document.querySelector("input:focus, input.sel:checked")) route(); }, 15000);
 route();
 pollAlerts();
