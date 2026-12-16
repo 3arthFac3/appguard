@@ -79,6 +79,9 @@ const T = {
     acc_empty_pw: "Акаунт без парола – всеки ще може да влезе в него с едно щракване. Да продължа ли?",
     inst_btn: "Инсталиране", inst_title: "Инсталиране на компютър", inst_enforce: "Блокиране веднага (иначе първо само наблюдение)",
     inst_hint: "На всеки компютър: копирайте папката с AppGuard (build) на компютъра, отворете PowerShell като администратор в нея и изпълнете командата. Компютърът се появява в конзолата до минута, в избрания кабинет.",
+    inst_web: "От сървъра (един ред) – препоръчано",
+    inst_web_hint: "На всеки компютър отворете PowerShell като администратор и изпълнете този ред – сам сваля AppGuard от конзолата и инсталира. Изисква конзолата да е с валиден TLS сертификат (не самоподписан).",
+    inst_folder: "Другият начин: от папка с файловете",
     license: "Лиценз", lic_none: "няма – компютрите са в пробен период (14 дни)", lic_set: "Лиценз…", lic_remove: "Премахни лиценза",
     lic_paste: "Поставете текста на лиценза (файлът .lic, издаден с AppGuard-License.ps1):", lic_saved: "Лицензът е записан. Компютрите го получават до минута.",
     lic_invalid: "невалиден лиценз", lic_until: "до", lic_forever: "безсрочен", lic_devices: "компютъра", lic_grace: "изтекъл – гратисен период",
@@ -170,6 +173,9 @@ const T = {
     acc_empty_pw: "An account without a password – anyone can sign in with one click. Continue?",
     inst_btn: "Install", inst_title: "Install on a computer", inst_enforce: "Enforce immediately (otherwise audit first)",
     inst_hint: "On each computer: copy the AppGuard folder (build) to it, open PowerShell as administrator there and run the command. The computer appears in the console within a minute, in the chosen classroom.",
+    inst_web: "From the server (one line) – recommended",
+    inst_web_hint: "On each computer open PowerShell as administrator and run this line – it downloads AppGuard from the console and installs it. Requires the console to have a valid TLS certificate (not self-signed).",
+    inst_folder: "The other way: from a folder with the files",
     license: "Licence", lic_none: "none – computers run a 14-day trial", lic_set: "Licence…", lic_remove: "Remove licence",
     lic_paste: "Paste the licence text (the .lic file issued with AppGuard-License.ps1):", lic_saved: "Licence saved. Computers receive it within a minute.",
     lic_invalid: "invalid licence", lic_until: "until", lic_forever: "no expiry", lic_devices: "computers", lic_grace: "expired – grace period",
@@ -413,17 +419,30 @@ async function accountsDialog(c) {
 function installDialog(c) {
   const grp = h("input", { type: "text", value: "Кабинет 1", style: "width:220px" });
   const enforce = h("input", { type: "checkbox" });
-  const out = h("textarea", { rows: 3, readonly: true, style: "width:100%;font-family:Consolas,monospace;font-size:12px" });
-  const upd = () => { out.value = `powershell -ExecutionPolicy Bypass -File .\\install.ps1 -ServerUrl ${location.origin} -EnrollmentKey ${c.enrollment_key} -Group "${grp.value.replace(/"/g, "")}"` + (enforce.checked ? " -Enforce" : ""); };
+  const web = h("textarea", { rows: 3, readonly: true, style: "width:100%;font-family:Consolas,monospace;font-size:12px" });
+  const out = h("textarea", { rows: 2, readonly: true, style: "width:100%;font-family:Consolas,monospace;font-size:12px" });
+  const esc = (s) => s.replace(/'/g, "''");
+  const upd = () => {
+    const sfx = enforce.checked ? " -Enforce" : "";
+    web.value = `powershell -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create((irm ${location.origin}/enroll.ps1))) -ServerUrl ${location.origin} -Key ${c.enrollment_key} -Group '${esc(grp.value)}'${sfx}"`;
+    out.value = `powershell -ExecutionPolicy Bypass -File .\\install.ps1 -ServerUrl ${location.origin} -EnrollmentKey ${c.enrollment_key} -Group "${grp.value.replace(/"/g, "")}"` + sfx;
+  };
   grp.oninput = upd; enforce.onchange = upd; upd();
+  const copyBtn = (ta) => h("button", { class: "small", onclick: () => { navigator.clipboard.writeText(ta.value); toast(t("copied")); } }, t("copy"));
   const ov = h("div", { class: "overlay", onclick: (e) => { if (e.target === ov) ov.remove(); } },
     h("div", { class: "panel dialog" },
       h("div", { class: "row" }, h("h3", { style: "margin:0" }, t("inst_title") + " – " + c.name), h("div", { class: "spacer" }), h("button", { onclick: () => ov.remove() }, "✕")),
-      h("p", { class: "muted small" }, t("inst_hint")),
       h("div", { class: "row" }, h("label", { class: "f" }, h("span", {}, t("group")), grp),
         h("label", { class: "f", style: "align-self:end" }, h("span", {}, enforce, " " + t("inst_enforce")))),
-      out,
-      h("div", { class: "row", style: "margin-top:8px" }, h("button", { class: "primary", onclick: () => { navigator.clipboard.writeText(out.value); toast(t("copied")); } }, t("copy")))));
+      h("h4", { style: "margin:16px 0 4px" }, t("inst_web")),
+      h("p", { class: "muted small", style: "margin-top:0" }, t("inst_web_hint")),
+      web,
+      h("div", { class: "row", style: "margin-top:6px" }, copyBtn(web)),
+      h("details", { style: "margin-top:16px" },
+        h("summary", { style: "cursor:pointer" }, t("inst_folder")),
+        h("p", { class: "muted small" }, t("inst_hint")),
+        out,
+        h("div", { class: "row", style: "margin-top:6px" }, copyBtn(out)))));
   document.body.append(ov);
 }
 

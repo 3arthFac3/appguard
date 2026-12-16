@@ -1015,6 +1015,64 @@ def index():
     return FileResponse(os.path.join(STATIC, "index.html"), headers={"Cache-Control": "no-store"})
 
 
+# ============================================================ инсталатор от сървъра
+# „Инсталиране с един ред": компютърът сваля enroll.ps1, той тегли билда (appguard.zip)
+# и извиква install.ps1. Свалянето е заключено зад валиден ключ за регистрация на училище.
+DIST = os.path.join(os.path.dirname(os.path.abspath(db.DB_PATH)), "dist")
+_zip_hash_cache: dict[str, tuple[float, str]] = {}
+
+
+def _dist_zip() -> str:
+    return os.path.join(DIST, "appguard.zip")
+
+
+def _require_enroll_key(request: Request):
+    key = (request.headers.get("X-Enroll-Key") or request.query_params.get("key") or "").strip().upper()
+    if not key or not db.q1("SELECT 1 FROM clients WHERE enrollment_key = ?", key):
+        raise HTTPException(403, "invalid enrollment key")
+
+
+def _zip_sha256(path: str) -> str:
+    st = os.stat(path)
+    cached = _zip_hash_cache.get(path)
+    if cached and cached[0] == st.st_mtime:
+        return cached[1]
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    digest = h.hexdigest()
+    _zip_hash_cache[path] = (st.st_mtime, digest)
+    return digest
+
+
+@app.get("/enroll.ps1")
+def enroll_script():
+    return FileResponse(os.path.join(STATIC, "enroll.ps1"),
+                        media_type="text/plain; charset=utf-8",
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/download/appguard.zip")
+def download_build(request: Request):
+    _require_enroll_key(request)
+    path = _dist_zip()
+    if not os.path.exists(path):
+        raise HTTPException(404, "no build uploaded to the console yet")
+    return FileResponse(path, media_type="application/zip", filename="appguard.zip",
+                        headers={"Cache-Control": "no-store"})
+
+
+@app.get("/download/appguard.sha256")
+def download_build_hash(request: Request):
+    _require_enroll_key(request)
+    path = _dist_zip()
+    if not os.path.exists(path):
+        raise HTTPException(404, "no build uploaded to the console yet")
+    return Response(_zip_sha256(path), media_type="text/plain; charset=utf-8",
+                    headers={"Cache-Control": "no-store"})
+
+
 @app.exception_handler(HTTPException)
 async def http_error(request: Request, exc: HTTPException):
     return JSONResponse({"detail": exc.detail}, status_code=exc.status_code)
