@@ -103,6 +103,8 @@ def sanitize(p: dict) -> dict:
         raise ValueError("policy must be an object")
     out = {
         "Enforce": bool(p.get("Enforce")),
+        # Авто-разпращане: при запазване веднага да се каже на компютрите да се обновят (по подразбиране включено)
+        "AutoPush": p.get("AutoPush", True) is not False,
         "Language": "en" if p.get("Language") == "en" else "bg",
         "DefaultProfileId": _s(p.get("DefaultProfileId"), 64),
         "AdministratorsProfileId": _s(p.get("AdministratorsProfileId"), 64),

@@ -6,6 +6,7 @@ const T = {
   bg: {
     login: "Вход", username: "Потребител", password: "Парола", signin: "Влез", logout: "Изход",
     silent_block: "Тихо блокиране (без съобщение) – фонови програми на Windows", silent_hint: "Ако тези програми не са разрешени, се спират, без да се показва съобщение. Windows ги пуска сам при влизане (Copilot, OneDrive, Microsoft Store) и иначе ученикът би виждал съобщение при всяко влизане.",
+    auto_sync_title: "Автоматично разпращане", auto_sync: "При запазване веднага да се каже на компютрите да се обновят", auto_sync_hint: "Включено: при всяка промяна онлайн компютрите изтеглят новата политика до секунди. Изключено: прилагат я при редовната проверка (на всеки 5 минути).",
     nav_alerts: "Сигнали", web_filter: "Уеб филтър", Keyword: "Забранена дума", WebBlocked: "Забранен сайт",
     c_alerts: "Сигнали (24 ч.)", alerts_title: "Сигнали – думи и сайтове", all_events: "Всички", programs_only: "Само блокирани програми",
     web_only: "Само сигнали (думи и сайтове)", keyword: "Дума", typed: "Написано", site: "Сайт", browser: "Браузър",
@@ -96,6 +97,7 @@ const T = {
   en: {
     login: "Sign in", username: "Username", password: "Password", signin: "Sign in", logout: "Sign out",
     silent_block: "Silent blocking (no message) – Windows background apps", silent_hint: "If these programs are not allowed, they are stopped without showing a message. Windows starts them by itself at sign-in (Copilot, OneDrive, Microsoft Store); otherwise students would see a message at every sign-in.",
+    auto_sync_title: "Automatic push", auto_sync: "On save, immediately tell the computers to update", auto_sync_hint: "On: every change reaches online computers within seconds. Off: they apply it at the regular check-in (every 5 minutes).",
     nav_alerts: "Alerts", web_filter: "Web filter", Keyword: "Banned word", WebBlocked: "Blocked site",
     c_alerts: "Alerts (24 h)", alerts_title: "Alerts – words and sites", all_events: "All", programs_only: "Blocked programs only",
     web_only: "Alerts only (words and sites)", keyword: "Word", typed: "Typed", site: "Site", browser: "Browser",
@@ -828,7 +830,10 @@ function policyEditor(gid, revision) {
           h("label", { class: "f" }, h("span", {}, t("admins_profile")), h("select", { onchange: (e) => { p.AdministratorsProfileId = e.target.value; dirty(); } }, profOptions(p.AdministratorsProfileId)))),
         h("label", { class: "f" }, h("span", {}, t("silent_block")),
           h("input", { type: "text", style: "width:100%", value: (p.SilentBlock || []).join(", "), onchange: (e) => { p.SilentBlock = e.target.value.split(/[,;\s]+/).filter(Boolean); dirty(); } })),
-        h("p", { class: "muted small" }, t("silent_hint")));
+        h("p", { class: "muted small" }, t("silent_hint")),
+        h("h3", {}, t("auto_sync_title")),
+        h("label", { class: "f" }, h("span", {}, h("input", { type: "checkbox", checked: p.AutoPush !== false, onchange: (e) => { p.AutoPush = e.target.checked; dirty(); } }), " " + t("auto_sync"))),
+        h("p", { class: "muted small" }, t("auto_sync_hint")));
     } else if (editor.tab === "profiles") {
       const pr = p.Profiles.find((x) => x.Id === editor.profile) || p.Profiles[0];
       editor.profile = pr.Id;

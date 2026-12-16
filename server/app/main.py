@@ -597,9 +597,10 @@ def save_group_policy(gid: int, policy: dict) -> int:
     rev = db.next_revision()
     db.ex("UPDATE groups SET policy_json = ?, policy_revision = ?, updated_at = ? WHERE id = ?",
           json.dumps(policy, ensure_ascii=False), rev, db.now(), gid)
-    # Веднага казваме на компютрите в групата да изтеглят новата политика
-    for d in db.q("SELECT id FROM devices WHERE group_id = ?", gid):
-        queue_command(d["id"], "sync")
+    # Авто-разпращане (ако е включено): веднага казваме на компютрите да изтеглят новата политика
+    if policy.get("AutoPush", True) is not False:
+        for d in db.q("SELECT id FROM devices WHERE group_id = ?", gid):
+            queue_command(d["id"], "sync")
     return rev
 
 
