@@ -71,7 +71,7 @@ const T = {
     lic_soon: "изтича след %d дни", lic_valid: "валиден", lic_issued_on: "Издаден", lic_state: "Състояние", lic_by: "Издал",
     lic_empty: "Още няма издадени лицензи от конзолата.", lic_howto: "Лиценз се издава от Клиенти → „Лиценз…“ при съответния клиент. Тук е регистърът на всички издадени лицензи.",
     acc_btn: "Акаунти", acc_title: "Акаунти в Windows", acc_none: "не са зададени", acc_generate: "Генерирай",
-    acc_student: "Ученически акаунт", acc_teacher: "Учителски акаунт",
+    acc_student: "Ученически акаунт", acc_teacher: "Учителски акаунт", r_student: "Ученик", r_teacher: "Учител", acc_pw: "с парола",
     acc_student_hint: "С него влизат учениците. Паролата е една за всички компютри в училището; ученикът не може да я смени.",
     acc_teacher_hint: "Получава профил „Персонал“ във всички кабинети. Учителят може да смени паролата си, но конзолата я връща на всеки 6 часа.",
     acc_intro: "AppGuard задава тези пароли на всички компютри в училището до минута. Така след излизане от акаунта (или заключване) винаги може да се влезе отново със същата парола. Администраторски акаунти не се променят.",
@@ -166,7 +166,7 @@ const T = {
     lic_soon: "expires in %d days", lic_valid: "valid", lic_issued_on: "Issued", lic_state: "Status", lic_by: "Issued by",
     lic_empty: "No licences issued from the console yet.", lic_howto: "Issue a licence from Clients → “Licence…” for that client. This is the register of all issued licences.",
     acc_btn: "Accounts", acc_title: "Windows accounts", acc_none: "not set", acc_generate: "Generate",
-    acc_student: "Student account", acc_teacher: "Teacher account",
+    acc_student: "Student account", acc_teacher: "Teacher account", r_student: "Student", r_teacher: "Teacher", acc_pw: "with password",
     acc_student_hint: "Students sign in with it. One password for every computer in the school; students cannot change it.",
     acc_teacher_hint: "Gets the Staff profile in every classroom. The teacher may change the password, but the console restores it every 6 hours.",
     acc_intro: "AppGuard sets these passwords on every computer in the school within a minute, so after signing out (or locking) you can always sign back in with the same password. Administrator accounts are never changed.",
@@ -751,7 +751,9 @@ async function viewClients() {
       " ", h("button", { class: "small", onclick: async () => { if (await confirmDlg(t("confirm_delete"), { danger: true })) { await api("POST", `/api/admin/clients/${c.id}/rotate-key`); route(); } } }, t("new_key"))),
     h("td", {}, c.device_count + (c.license && c.license.valid && c.license.MaxDevices ? " / " + c.license.MaxDevices : "")),
     h("td", {}, licText(c.license)),
-    h("td", {}, c.accounts && c.accounts.length ? c.accounts.map((x) => h("div", { class: "small" }, (x.Role === "student" ? "🎓 " : "👩‍🏫 ") + x.Name + (x.HasPassword ? " 🔑" : "")))
+    h("td", {}, c.accounts && c.accounts.length ? c.accounts.map((x) => h("div", { class: "small" },
+      (x.Role === "student" ? t("r_student") : t("r_teacher")), " ", h("span", { class: "key" }, x.Name),
+      x.HasPassword ? h("span", { class: "muted" }, " · " + t("acc_pw")) : null))
       : h("span", { class: "muted small" }, t("acc_none"))),
     h("td", {}, h("button", { class: "small", onclick: () => accountsDialog(c) }, t("acc_btn")), " ",
       h("button", { class: "small", onclick: () => installDialog(c) }, t("inst_btn")), " ",
@@ -1002,7 +1004,7 @@ async function viewClient(id) {
     const te = teacherOf(g.id);
     const teacherCell = te
       ? h("div", { class: "row", style: "gap:8px" },
-          h("span", {}, "👩‍🏫 ", h("b", {}, te.name || te.username), " ", h("span", { class: "key" }, te.username)),
+          h("span", {}, h("b", {}, te.name || te.username), " ", h("span", { class: "key" }, te.username)),
           h("button", { class: "small", onclick: () => teacherDialog(te, groups) }, t("t_edit")),
           h("button", { class: "small danger", onclick: async () => { if (await confirmDlg(t("confirm_delete"), { danger: true, ok: t("delete") })) { await api("DELETE", "/api/admin/teachers/" + te.id); route(); } } }, t("delete")))
       : h("button", { class: "small primary", onclick: () => addTeacherDialog(g) }, "＋ " + t("add_teacher"));
