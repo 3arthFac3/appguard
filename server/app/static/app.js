@@ -23,7 +23,7 @@ const T = {
     last_seen: "Последно", version: "Версия", enforce: "Блокиране", audit: "Наблюдение", synced: "актуална", pending: "изчаква",
     local: "локална", no_group: "без група", no_devices: "Още няма компютри. Добавете клиент и въведете ключа му в AppGuard на компютъра.",
     sync_now: "Синхронизирай сега", send_message: "Изпрати съобщение", message_prompt: "Текст на съобщението до потребителите:",
-    delete: "Изтрий", save: "Запази", cancel: "Отказ", add: "Добави", rename: "Преименувай", note: "Бележка",
+    delete: "Изтрий", save: "Запази", cancel: "Отказ", ok: "Добре", confirm_title: "Потвърждение", add: "Добави", rename: "Преименувай", note: "Бележка",
     confirm_delete: "Сигурни ли сте?", sent: "Изпратено", saved: "Запазено и изпратено към компютрите",
     recent_events: "Последни събития", commands: "Команди", time: "Време", action: "Действие", user: "Потребител",
     profile: "Профил", app: "Програма", path: "Път", allow: "Разреши", Blocked: "Блокирано", Audit: "Наблюдение",
@@ -113,7 +113,7 @@ const T = {
     last_seen: "Last seen", version: "Version", enforce: "Enforce", audit: "Monitor", synced: "up to date", pending: "pending",
     local: "local", no_group: "no group", no_devices: "No computers yet. Add a client and enter its key in AppGuard on the computer.",
     sync_now: "Sync now", send_message: "Send message", message_prompt: "Message text for the users:",
-    delete: "Delete", save: "Save", cancel: "Cancel", add: "Add", rename: "Rename", note: "Note",
+    delete: "Delete", save: "Save", cancel: "Cancel", ok: "OK", confirm_title: "Please confirm", add: "Add", rename: "Rename", note: "Note",
     confirm_delete: "Are you sure?", sent: "Sent", saved: "Saved and sent to the computers",
     recent_events: "Recent events", commands: "Commands", time: "Time", action: "Action", user: "User",
     profile: "Profile", app: "Application", path: "Path", allow: "Allow", Blocked: "Blocked", Audit: "Monitored",
@@ -233,6 +233,49 @@ function toast(msg, err) {
   toast._t = setTimeout(() => el.classList.add("hidden"), 3000);
 }
 
+// Диалози със стила на конзолата вместо системните confirm/prompt на браузъра
+function modalAsk(opts) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; document.removeEventListener("keydown", onKey); ov.remove(); resolve(v); };
+    const onKey = (e) => {
+      if (e.key === "Escape") finish(opts.cancelValue);
+      else if (e.key === "Enter" && !opts.multiline) { const b = ov.querySelector("button.primary, button.danger"); if (b) { e.preventDefault(); b.click(); } }
+    };
+    const buttons = opts.buttons.map((b) => h("button", { class: b.class || "", onclick: () => finish(b.value) }, b.label));
+    const ov = h("div", { class: "overlay", onclick: (e) => { if (e.target === ov) finish(opts.cancelValue); } },
+      h("div", { class: "panel dialog ask" },
+        opts.title ? h("h3", { style: "margin:0 0 10px" }, opts.title) : null,
+        opts.body,
+        h("div", { class: "row ask-actions" }, h("div", { class: "spacer" }), ...buttons)));
+    document.body.append(ov);
+    document.addEventListener("keydown", onKey);
+    if (opts.focus) setTimeout(() => { opts.focus.focus(); if (opts.focus.select) opts.focus.select(); }, 30);
+  });
+}
+function confirmDlg(msg, o) {
+  o = o || {};
+  return modalAsk({
+    title: o.title || t("confirm_title"),
+    body: h("p", { style: "margin:0;white-space:pre-wrap;line-height:1.5" }, msg),
+    cancelValue: false,
+    buttons: [{ label: o.cancel || t("cancel"), value: false }, { label: o.ok || t("ok"), class: o.danger ? "danger" : "primary", value: true }],
+  });
+}
+function promptDlg(msg, def, o) {
+  o = o || {};
+  const inp = o.multiline ? h("textarea", { rows: 3, style: "width:100%;box-sizing:border-box" }) : h("input", { type: "text", style: "width:100%;box-sizing:border-box" });
+  inp.value = def == null ? "" : def;
+  return modalAsk({
+    title: o.title || "",
+    multiline: o.multiline,
+    body: h("div", {}, msg ? h("p", { style: "margin:0 0 8px;white-space:pre-wrap;line-height:1.5" }, msg) : null, inp),
+    cancelValue: null,
+    focus: inp,
+    buttons: [{ label: o.cancel || t("cancel"), value: null }, { label: o.ok || t("ok"), class: "primary", value: "\u0000ok" }],
+  }).then((v) => (v === "\u0000ok" ? inp.value : null));
+}
+
 async function api(method, url, body) {
   const res = await fetch(url, {
     method,
@@ -318,7 +361,7 @@ async function licenseDialog(c) {
         h("p", { class: "muted small" }, t("lic_paste")), ta,
         h("div", { class: "row", style: "margin-top:8px" },
           h("button", { onclick: () => paste(ta.value) }, t("save")),
-          c.license ? h("button", { class: "danger", onclick: () => { if (confirm(t("confirm_delete"))) paste(""); } }, t("lic_remove")) : null))));
+          c.license ? h("button", { class: "danger", onclick: async () => { if (await confirmDlg(t("confirm_delete"), { danger: true, ok: t("lic_remove") })) paste(""); } }, t("lic_remove")) : null))));
   document.body.append(ov);
 }
 
@@ -350,7 +393,7 @@ async function accountsDialog(c) {
     const items = [];
     if (rs.on.checked) items.push({ Role: "student", Name: rs.name.value.trim(), Password: rs.pw.value });
     if (rt.on.checked) items.push({ Role: "teacher", Name: rt.name.value.trim(), Password: rt.pw.value });
-    if (items.some((i) => !i.Password) && !confirm(t("acc_empty_pw"))) return;
+    if (items.some((i) => !i.Password) && !(await confirmDlg(t("acc_empty_pw")))) return;
     try { await api("PUT", `/api/admin/clients/${c.id}/accounts`, { Create: create.checked, Items: items }); close(); toast(t("acc_saved")); route(); }
     catch (e) { /* грешката вече е показана */ }
   };
@@ -459,12 +502,12 @@ const ACTIONS = ["lock", "unlock", "message", "lockscreen", "logoff", "restart",
 // send(kind, payload) изпраща командата; връща true при успех
 async function runAction(kind, send) {
   let payload;
-  if (kind === "message") { payload = prompt(t("message_prompt")); if (!payload) return; }
-  else if (kind === "lock") { payload = prompt(t("lock_prompt"), ""); if (payload === null) return; }
-  else if (kind === "logoff") { if (!confirm(t("confirm_logoff"))) return; }
+  if (kind === "message") { payload = await promptDlg(t("message_prompt")); if (!payload) return; }
+  else if (kind === "lock") { payload = await promptDlg(t("lock_prompt"), ""); if (payload === null) return; }
+  else if (kind === "logoff") { if (!(await confirmDlg(t("confirm_logoff"), { danger: true }))) return; }
   else if (kind === "restart" || kind === "shutdown") {
-    if (!confirm(t(kind === "restart" ? "confirm_restart" : "confirm_shutdown"))) return;
-    payload = prompt(t("delay_prompt"), "60"); if (payload === null) return;
+    if (!(await confirmDlg(t(kind === "restart" ? "confirm_restart" : "confirm_shutdown"), { danger: true }))) return;
+    payload = await promptDlg(t("delay_prompt"), "60"); if (payload === null) return;
   }
   const r = await send(kind, payload);
   toast(t("sent") + (r && r.sent !== undefined ? ": " + r.sent : ""));
@@ -571,7 +614,7 @@ async function viewDevice(id) {
       h("span", { style: "margin-left:16px" }, t("note") + ":"), note,
       h("button", { onclick: async () => { await api("PUT", "/api/admin/devices/" + id, { note: note.value }); toast(t("saved")); } }, t("save"))),
     h("div", { class: "row", style: "margin-top:14px" }, h("div", { class: "spacer" }),
-      h("button", { class: "small danger", onclick: async () => { if (confirm(t("confirm_delete"))) { await api("DELETE", "/api/admin/devices/" + id); location.hash = "#/devices"; } } }, t("delete"))));
+      h("button", { class: "small danger", onclick: async () => { if (await confirmDlg(t("confirm_delete"), { danger: true, ok: t("delete") })) { await api("DELETE", "/api/admin/devices/" + id); location.hash = "#/devices"; } } }, t("delete"))));
   const control = h("div", { class: "panel" }, h("h3", { style: "margin-top:0" }, t("control")),
     actionBar((kind, payload) => api("POST", `/api/admin/devices/${id}/commands`, { kind, payload })),
     h("div", { class: "row", style: "margin-top:10px" },
@@ -682,7 +725,7 @@ async function viewClients() {
     h("td", {}, h("a", { href: "#/client/" + c.id }, c.name)),
     h("td", {}, h("span", { class: "key" }, c.enrollment_key), " ",
       h("button", { class: "small", onclick: () => { navigator.clipboard.writeText(c.enrollment_key); toast(t("copied")); } }, t("copy")),
-      " ", h("button", { class: "small", onclick: async () => { if (confirm(t("confirm_delete"))) { await api("POST", `/api/admin/clients/${c.id}/rotate-key`); route(); } } }, t("new_key"))),
+      " ", h("button", { class: "small", onclick: async () => { if (await confirmDlg(t("confirm_delete"), { danger: true })) { await api("POST", `/api/admin/clients/${c.id}/rotate-key`); route(); } } }, t("new_key"))),
     h("td", {}, c.device_count + (c.license && c.license.valid && c.license.MaxDevices ? " / " + c.license.MaxDevices : "")),
     h("td", {}, licText(c.license)),
     h("td", {}, c.accounts && c.accounts.length ? c.accounts.map((x) => h("div", { class: "small" }, (x.Role === "student" ? "🎓 " : "👩‍🏫 ") + x.Name + (x.HasPassword ? " 🔑" : "")))
@@ -690,8 +733,8 @@ async function viewClients() {
     h("td", {}, h("button", { class: "small", onclick: () => accountsDialog(c) }, t("acc_btn")), " ",
       h("button", { class: "small", onclick: () => installDialog(c) }, t("inst_btn")), " ",
       h("button", { class: "small", onclick: () => licenseDialog(c) }, t("lic_set")), " ",
-      h("button", { class: "small", onclick: async () => { const n = prompt(t("client_name"), c.name); if (n) { await api("PUT", "/api/admin/clients/" + c.id, { name: n }); route(); } } }, t("rename")),
-      " ", h("button", { class: "small danger", onclick: async () => { if (confirm(t("confirm_delete") + " " + c.name)) { await api("DELETE", "/api/admin/clients/" + c.id); route(); } } }, t("delete")))));
+      h("button", { class: "small", onclick: async () => { const n = await promptDlg(t("client_name"), c.name); if (n) { await api("PUT", "/api/admin/clients/" + c.id, { name: n }); route(); } } }, t("rename")),
+      " ", h("button", { class: "small danger", onclick: async () => { if (await confirmDlg(t("confirm_delete") + " " + c.name, { danger: true, ok: t("delete") })) { await api("DELETE", "/api/admin/clients/" + c.id); route(); } } }, t("delete")))));
   layout("clients", [h("h1", {}, t("clients_title")),
     h("div", { class: "notice" }, t("enroll_hint"), h("br"), t("server_url") + ": ", h("span", { class: "key" }, location.origin)),
     h("div", { class: "panel row" }, name, h("button", { class: "primary", onclick: add }, t("add"))),
@@ -732,8 +775,8 @@ async function viewGroup(gid) {
 
   const header = h("div", { class: "row" },
     h("h1", {}, g.client_name + " / " + g.name), h("div", { class: "spacer" }),
-    h("button", { class: "small", onclick: async () => { const n = prompt(t("group_name"), g.name); if (n) { await api("PUT", "/api/admin/groups/" + gid, { name: n }); route(); } } }, t("rename")),
-    h("button", { class: "small danger", onclick: async () => { if (confirm(t("confirm_delete"))) { await api("DELETE", "/api/admin/groups/" + gid); location.hash = "#/groups"; } } }, t("delete")));
+    h("button", { class: "small", onclick: async () => { const n = await promptDlg(t("group_name"), g.name); if (n) { await api("PUT", "/api/admin/groups/" + gid, { name: n }); route(); } } }, t("rename")),
+    h("button", { class: "small danger", onclick: async () => { if (await confirmDlg(t("confirm_delete"), { danger: true, ok: t("delete") })) { await api("DELETE", "/api/admin/groups/" + gid); location.hash = "#/groups"; } } }, t("delete")));
 
   const devList = h("div", { class: "panel" }, h("h3", { style: "margin-top:0" }, t("devices_in_group") + " (" + devices.length + ")"),
     devices.length ? h("div", { class: "row" }, devices.map((d) => h("a", { href: "#/device/" + d.id, class: "tag" }, h("span", { class: "dot" + (d.online ? " on" : "") }), d.computer || d.id, d.locked ? " 🔒" : ""))) : h("span", { class: "muted" }, "—"),
@@ -790,7 +833,7 @@ function policyEditor(gid, revision) {
       const pr = p.Profiles.find((x) => x.Id === editor.profile) || p.Profiles[0];
       editor.profile = pr.Id;
       const list = h("div", { class: "row" }, p.Profiles.map((x) => h("button", { class: x.Id === pr.Id ? "primary" : "", onclick: () => { editor.profile = x.Id; render(); } }, profName(x))),
-        h("button", { onclick: () => { const n = prompt(t("profile_name")); if (!n) return;
+        h("button", { onclick: async () => { const n = await promptDlg(t("profile_name")); if (!n) return;
           const id = Math.random().toString(36).slice(2, 12);
           const st = p.Profiles.find((x) => x.Id === "students");
           p.Profiles.push({ Id: id, Name: n, Mode: "Restricted", BlockSystemTools: true, SystemTools: st ? [...st.SystemTools] : [], Rules: [] });
@@ -807,7 +850,7 @@ function policyEditor(gid, revision) {
             h("option", { value: "Unrestricted", selected: pr.Mode === "Unrestricted" }, t("unrestricted"))),
           h("div", { class: "spacer" }),
           ["admins", "staff", "students"].includes(pr.Id) || p.DefaultProfileId === pr.Id || p.AdministratorsProfileId === pr.Id ? null :
-            h("button", { class: "small danger", onclick: () => { if (!confirm(t("confirm_delete"))) return; p.Profiles = p.Profiles.filter((x) => x !== pr);
+            h("button", { class: "small danger", onclick: async () => { if (!(await confirmDlg(t("confirm_delete"), { danger: true, ok: t("delete") }))) return; p.Profiles = p.Profiles.filter((x) => x !== pr);
               p.Assignments = p.Assignments.filter((a) => a.ProfileId !== pr.Id); editor.profile = "students"; dirty(); render(); } }, t("delete"))),
         pr.Mode === "Unrestricted" ? null : h("label", { class: "f" }, h("span", {}, h("input", { type: "checkbox", checked: pr.BlockSystemTools, onchange: (e) => { pr.BlockSystemTools = e.target.checked; dirty(); } }), " " + t("block_tools")),
           h("input", { type: "text", style: "width:100%", value: pr.SystemTools.join(", "), onchange: (e) => { pr.SystemTools = e.target.value.split(/[,;\s]+/).filter(Boolean); dirty(); } })));
@@ -927,7 +970,7 @@ async function viewClient(id) {
       ? h("div", { class: "row", style: "gap:8px" },
           h("span", {}, "👩‍🏫 ", h("b", {}, te.name || te.username), " ", h("span", { class: "key" }, te.username)),
           h("button", { class: "small", onclick: () => teacherDialog(te, groups) }, t("t_edit")),
-          h("button", { class: "small danger", onclick: async () => { if (confirm(t("confirm_delete"))) { await api("DELETE", "/api/admin/teachers/" + te.id); route(); } } }, t("delete")))
+          h("button", { class: "small danger", onclick: async () => { if (await confirmDlg(t("confirm_delete"), { danger: true, ok: t("delete") })) { await api("DELETE", "/api/admin/teachers/" + te.id); route(); } } }, t("delete")))
       : h("button", { class: "small primary", onclick: () => addTeacherDialog(g) }, "＋ " + t("add_teacher"));
     return h("tr", {},
       h("td", { style: "width:32%" }, h("a", { href: "#/group/" + g.id }, h("b", {}, g.name))),
@@ -1016,7 +1059,7 @@ async function viewTeachers() {
       h("td", { class: "muted small" }, ago(te.created_at)),
       h("td", {}, h("div", { class: "row", style: "justify-content:flex-end;gap:7px" },
         h("button", { class: "small", onclick: () => teacherDialog(te, groups) }, t("t_edit")),
-        h("button", { class: "small danger", onclick: async () => { if (confirm(t("confirm_delete"))) { await api("DELETE", "/api/admin/teachers/" + te.id); route(); } } }, t("delete"))))))))) 
+        h("button", { class: "small danger", onclick: async () => { if (await confirmDlg(t("confirm_delete"), { danger: true, ok: t("delete") })) { await api("DELETE", "/api/admin/teachers/" + te.id); route(); } } }, t("delete")))))))))
     : h("div", { class: "empty" }, t("no_teachers"));
   layout("teachers", [
     h("h1", {}, t("teachers_title")),
@@ -1055,7 +1098,7 @@ async function route() {
   const [path, query] = hash.split("?");
   const params = new URLSearchParams(query || "");
   const [page, arg] = path.split("/");
-  if (page !== "group" && editor && editor.dirty && !confirm(t("unsaved"))) { location.hash = "#/group/" + editor.gid; return; }
+  if (page !== "group" && editor && editor.dirty && !(await confirmDlg(t("unsaved")))) { location.hash = "#/group/" + editor.gid; return; }
   if (page !== "group") editor = null;
   try {
     if (page === "device") await viewDevice(decodeURIComponent(arg));

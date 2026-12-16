@@ -127,6 +127,10 @@ textarea:disabled { opacity: .5; }
 .panel.dialog h4 { margin: 10px 0 6px; }
 .panel.dialog details summary { cursor: pointer; color: var(--muted); }
 .panel.dialog table { display: block; overflow-x: auto; }
+/* Малък диалог за въпрос/вход (вместо системните confirm/prompt) */
+.panel.dialog.ask { width: min(430px, 100%); }
+.panel.dialog.ask h3 { font-size: 16px; }
+.panel.dialog.ask .ask-actions { margin-top: 18px; gap: 8px; }
 
 /* Малки екрани (лаптопи, таблети) */
 @media (max-width: 760px) {

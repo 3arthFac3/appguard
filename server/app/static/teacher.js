@@ -17,7 +17,7 @@ const T = {
     live_waiting: "Изчакване на кадър от компютъра…",
     live_offline: "Компютърът е офлайн – няма да дойде кадър, докато не се свърже.",
     live_hint: "Виждате екрана на живо. Ученикът вижда надпис, че екранът се наблюдава.",
-    close: "Затвори", no_classroom: "Няма зададен кабинет. Обърнете се към администратора.",
+    close: "Затвори", ok: "Добре", cancel: "Отказ", confirm_title: "Потвърждение", no_classroom: "Няма зададен кабинет. Обърнете се към администратора.",
     ago_s: "преди %d сек.", ago_m: "преди %d мин.", ago_h: "преди %d ч.", ago_d: "преди %d дни", never: "никога",
   },
   en: {
@@ -35,7 +35,7 @@ const T = {
     live_waiting: "Waiting for a frame from the computer…",
     live_offline: "The computer is offline - no frame will arrive until it connects.",
     live_hint: "You are watching the screen live. The student sees a notice that the screen is being viewed.",
-    close: "Close", no_classroom: "No classroom assigned. Please contact the administrator.",
+    close: "Close", ok: "OK", cancel: "Cancel", confirm_title: "Please confirm", no_classroom: "No classroom assigned. Please contact the administrator.",
     ago_s: "%d s ago", ago_m: "%d min ago", ago_h: "%d h ago", ago_d: "%d days ago", never: "never",
   },
 };
@@ -68,6 +68,49 @@ function toast(msg, err) {
   el.className = "toast" + (err ? " err" : "");
   clearTimeout(toast._t);
   toast._t = setTimeout(() => el.classList.add("hidden"), 3000);
+}
+
+// Диалози със стила на конзолата вместо системните confirm/prompt на браузъра
+function modalAsk(opts) {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (v) => { if (done) return; done = true; document.removeEventListener("keydown", onKey); ov.remove(); resolve(v); };
+    const onKey = (e) => {
+      if (e.key === "Escape") finish(opts.cancelValue);
+      else if (e.key === "Enter" && !opts.multiline) { const b = ov.querySelector("button.primary, button.danger"); if (b) { e.preventDefault(); b.click(); } }
+    };
+    const buttons = opts.buttons.map((b) => h("button", { class: b.class || "", onclick: () => finish(b.value) }, b.label));
+    const ov = h("div", { class: "overlay", onclick: (e) => { if (e.target === ov) finish(opts.cancelValue); } },
+      h("div", { class: "panel dialog ask" },
+        opts.title ? h("h3", { style: "margin:0 0 10px" }, opts.title) : null,
+        opts.body,
+        h("div", { class: "row ask-actions" }, h("div", { class: "spacer" }), ...buttons)));
+    document.body.append(ov);
+    document.addEventListener("keydown", onKey);
+    if (opts.focus) setTimeout(() => { opts.focus.focus(); if (opts.focus.select) opts.focus.select(); }, 30);
+  });
+}
+function confirmDlg(msg, o) {
+  o = o || {};
+  return modalAsk({
+    title: o.title || t("confirm_title"),
+    body: h("p", { style: "margin:0;white-space:pre-wrap;line-height:1.5" }, msg),
+    cancelValue: false,
+    buttons: [{ label: o.cancel || t("cancel"), value: false }, { label: o.ok || t("ok"), class: o.danger ? "danger" : "primary", value: true }],
+  });
+}
+function promptDlg(msg, def, o) {
+  o = o || {};
+  const inp = o.multiline ? h("textarea", { rows: 3, style: "width:100%;box-sizing:border-box" }) : h("input", { type: "text", style: "width:100%;box-sizing:border-box" });
+  inp.value = def == null ? "" : def;
+  return modalAsk({
+    title: o.title || "",
+    multiline: o.multiline,
+    body: h("div", {}, msg ? h("p", { style: "margin:0 0 8px;white-space:pre-wrap;line-height:1.5" }, msg) : null, inp),
+    cancelValue: null,
+    focus: inp,
+    buttons: [{ label: o.cancel || t("cancel"), value: null }, { label: o.ok || t("ok"), class: "primary", value: "\u0000ok" }],
+  }).then((v) => (v === "\u0000ok" ? inp.value : null));
 }
 
 async function api(method, url, body) {
@@ -144,16 +187,16 @@ async function viewClass() {
 
   const toolbar = h("div", { class: "toolbar" },
     h("button", { class: "primary", onclick: async () => {
-      if (!confirm(t("confirm_lock_class"))) return;
-      const txt = prompt(t("lock_prompt"), ""); if (txt === null) return;
+      if (!(await confirmDlg(t("confirm_lock_class")))) return;
+      const txt = await promptDlg(t("lock_prompt"), ""); if (txt === null) return;
       await classCommand("lock", txt || undefined);
     } }, "🔒 " + t("lock_class")),
     h("button", { onclick: async () => {
-      const txt = prompt(t("msg_class_prompt"), ""); if (!txt) return;
+      const txt = await promptDlg(t("msg_class_prompt"), ""); if (!txt) return;
       await classCommand("message", txt);
     } }, "✉ " + t("msg_class")),
     h("button", { onclick: async () => {
-      if (!confirm(t("confirm_unlock_all"))) return;
+      if (!(await confirmDlg(t("confirm_unlock_all")))) return;
       await classCommand("unlock");
       setTimeout(route, 400);
     } }, "🔓 " + t("unlock_all")));
@@ -179,11 +222,11 @@ function deviceCard(d) {
   const lockBtn = d.locked
     ? h("button", { class: "small", onclick: async () => { await deviceCommand(d.id, "unlock"); setTimeout(route, 400); } }, "🔓 " + t("unlock"))
     : h("button", { class: "small", onclick: async () => {
-        const txt = prompt(t("lock_prompt"), ""); if (txt === null) return;
+        const txt = await promptDlg(t("lock_prompt"), ""); if (txt === null) return;
         await deviceCommand(d.id, "lock", txt || undefined); setTimeout(route, 400);
       } }, "🔒 " + t("lock"));
   const msgBtn = h("button", { class: "small", onclick: async () => {
-    const txt = prompt(t("msg_prompt"), ""); if (!txt) return;
+    const txt = await promptDlg(t("msg_prompt"), ""); if (!txt) return;
     await deviceCommand(d.id, "message", txt);
   } }, "✉");
 
