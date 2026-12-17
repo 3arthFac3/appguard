@@ -4,6 +4,7 @@
 const T = {
   bg: {
     title: "AppGuard", role: "учител", signin: "Влез", logout: "Изход",
+    err_login: "Грешен потребител или парола. Използвайте учителския акаунт, създаден от администратора в конзолата (Училища → зала → Учител), не акаунта за Windows.", err_many: "Твърде много неуспешни опити. Опитайте отново след 15 минути.",
     username: "Потребител", password: "Парола",
     online_n: "%d от %d онлайн", no_devices: "В този кабинет още няма компютри.",
     lock_class: "Заключи класа", msg_class: "Съобщение до класа", unlock_all: "Отключи всички",
@@ -22,6 +23,7 @@ const T = {
   },
   en: {
     title: "AppGuard", role: "teacher", signin: "Sign in", logout: "Sign out",
+    err_login: "Wrong username or password. Use the teacher account the administrator created in the console (Schools → room → Teacher), not the Windows account.", err_many: "Too many failed attempts. Try again in 15 minutes.",
     username: "Username", password: "Password",
     online_n: "%d of %d online", no_devices: "No computers in this classroom yet.",
     lock_class: "Lock the class", msg_class: "Message the class", unlock_all: "Unlock all",
@@ -122,7 +124,11 @@ async function api(method, url, body) {
   });
   if (res.status === 401 && !url.endsWith("/login")) { localStorage.removeItem("ag_teacher_token"); route(); throw new Error("401"); }
   const data = res.headers.get("content-type")?.includes("json") ? await res.json() : null;
-  if (!res.ok) { const m = (data && data.detail) || res.statusText; toast(m, true); throw new Error(m); }
+  if (!res.ok) {
+    const d = (data && data.detail) || res.statusText;
+    const m = d === "wrong username or password" ? t("err_login") : d.startsWith("too many attempts") ? t("err_many") : d;
+    toast(m, true); throw new Error(m);
+  }
   return data;
 }
 
