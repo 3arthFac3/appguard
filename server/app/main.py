@@ -193,7 +193,34 @@ def get_policy(device_id: str, since: int = 0, dev=Depends(device_auth)):
     asg = pol.setdefault("Assignments", [])
     if teacher and not any((x.get("Account") or "").split("\\")[-1].lower() == teacher.lower() for x in asg):
         asg.append({"Sid": "", "Account": teacher, "IsGroup": False, "ProfileId": "staff"})
+    _apply_support_companies(pol)
     return {"Revision": g["policy_revision"], "Policy": pol}
+
+
+# ------------------------------------------------------------------ фирми за поддръжка (общи за конзолата)
+SUPPORT_FIELDS = ("Company", "Phone", "Email", "Website")
+
+
+def _support_companies() -> list:
+    r = db.q1("SELECT value FROM settings WHERE key = 'support_companies'")
+    items = json.loads(r["value"]) if r else []
+    out = []
+    for i in range(2):
+        x = items[i] if i < len(items) and isinstance(items[i], dict) else {}
+        out.append({k: str(x.get(k) or "").strip()[:200] for k in SUPPORT_FIELDS})
+    return out
+
+
+def _apply_support_companies(pol: dict):
+    """Фирмите от „Настройки" се показват на компютрите при блокиране, заключване и „Помощ".
+    Първата замества данните от политиката на залата (ако е попълнена), втората е допълнителна."""
+    first, second = _support_companies()
+    s = pol.setdefault("Support", {})
+    if any(first.values()):
+        for k in SUPPORT_FIELDS:
+            s[k] = first[k]
+    for k in SUPPORT_FIELDS:
+        s[k + "2"] = second[k]
 
 
 @app.post("/api/v1/devices/{device_id}/snapshot")
@@ -483,6 +510,25 @@ def _next_license_id() -> str:
             used.add(info["Id"])
     n = max([int(i[len(prefix):]) for i in used if i.startswith(prefix) and i[len(prefix):].isdigit()] or [0]) + 1
     return f"{prefix}{n:04d}"
+
+
+@app.get("/api/admin/settings/support")
+def get_support_companies(admin=Depends(admin_auth)):
+    return {"Companies": _support_companies()}
+
+
+@app.put("/api/admin/settings/support")
+async def set_support_companies(request: Request, admin=Depends(admin_auth)):
+    b = await request.json()
+    items = b.get("Companies") if isinstance(b, dict) else None
+    if not isinstance(items, list) or len(items) > 2:
+        raise HTTPException(400, "Companies: list of up to 2")
+    clean = [{k: str((x or {}).get(k) or "").strip()[:200] for k in SUPPORT_FIELDS} for x in items]
+    db.ex("INSERT INTO settings(key, value) VALUES('support_companies', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+          json.dumps(clean, ensure_ascii=False))
+    # Компютрите изтеглят политиката отново, само ако ревизията ѝ е нова
+    db.ex("UPDATE groups SET policy_revision = policy_revision + 1 WHERE policy_json IS NOT NULL")
+    return {"Companies": _support_companies()}
 
 
 @app.get("/api/admin/licenses")

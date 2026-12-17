@@ -181,11 +181,19 @@ namespace AppGuard.Core
         public static string BuildContacts(SupportInfo s, string lang)
         {
             if (s == null) return "";
+            string a = ContactBlock(s.Company, s.Phone, s.Email, s.Website, lang);
+            string b = ContactBlock(s.Company2, s.Phone2, s.Email2, s.Website2, lang);
+            if (a.Length > 0 && b.Length > 0) return a + "\r\n\r\n" + b;
+            return a.Length > 0 ? a : b;
+        }
+
+        private static string ContactBlock(string company, string phone, string email, string web, string lang)
+        {
             StringBuilder sb = new StringBuilder();
-            if (!string.IsNullOrEmpty(s.Company)) sb.Append(Get("support.company", lang)).Append(": ").Append(s.Company).Append("\r\n");
-            if (!string.IsNullOrEmpty(s.Phone)) sb.Append(Get("support.phone", lang)).Append(": ").Append(s.Phone).Append("\r\n");
-            if (!string.IsNullOrEmpty(s.Email)) sb.Append(Get("support.email", lang)).Append(": ").Append(s.Email).Append("\r\n");
-            if (!string.IsNullOrEmpty(s.Website)) sb.Append(Get("support.web", lang)).Append(": ").Append(s.Website).Append("\r\n");
+            if (!string.IsNullOrEmpty(company)) sb.Append(Get("support.company", lang)).Append(": ").Append(company).Append("\r\n");
+            if (!string.IsNullOrEmpty(phone)) sb.Append(Get("support.phone", lang)).Append(": ").Append(phone).Append("\r\n");
+            if (!string.IsNullOrEmpty(email)) sb.Append(Get("support.email", lang)).Append(": ").Append(email).Append("\r\n");
+            if (!string.IsNullOrEmpty(web)) sb.Append(Get("support.web", lang)).Append(": ").Append(web).Append("\r\n");
             return sb.ToString().TrimEnd();
         }
     }

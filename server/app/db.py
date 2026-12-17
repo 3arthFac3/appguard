@@ -134,6 +134,8 @@ def init() -> None:
         if col not in ecols:
             conn().execute(f"ALTER TABLE events ADD COLUMN {col} TEXT")
     conn().execute("CREATE INDEX IF NOT EXISTS ix_events_action_id ON events(action, id)")
+    # Общи настройки на конзолата (ключ -> JSON), напр. фирмите за поддръжка
+    conn().execute("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
     # Регистър на издадените лицензи
     conn().execute("""CREATE TABLE IF NOT EXISTS licenses (
         id TEXT PRIMARY KEY, client_id INTEGER, customer TEXT NOT NULL, max_devices INTEGER NOT NULL,

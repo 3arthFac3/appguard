@@ -83,6 +83,11 @@ namespace AppGuard.Core
         [DataMember] public string Phone;
         [DataMember] public string Email;
         [DataMember] public string Website;
+        // Втора фирма за поддръжка (по желание) - показва се под първата
+        [DataMember] public string Company2;
+        [DataMember] public string Phone2;
+        [DataMember] public string Email2;
+        [DataMember] public string Website2;
         [DataMember] public string MessageBg; // ако е празно - стандартен текст
         [DataMember] public string MessageEn;
     }

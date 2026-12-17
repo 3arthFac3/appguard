@@ -286,3 +286,10 @@ header .who { margin-left: 18px; font-size: 14px; white-space: nowrap; overflow:
   .drawer-foot button { width: 100%; padding: 11px 14px; border-radius: 12px; text-align: left; }
   .drawer-foot .ver { text-align: center; }
 }
+
+/* фирми за поддръжка (Настройки) */
+.sup-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 12px; }
+.sup-card { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px 6px; background: var(--panel-soft); }
+.sup-card h4 { margin: 0 0 8px; }
+.sup-card input { width: 100%; box-sizing: border-box; }
+@media (max-width: 760px) { .sup-grid { grid-template-columns: 1fr; } }

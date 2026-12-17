@@ -53,6 +53,7 @@ const T = {
     enroll_hint: "На всеки компютър: AppGuard Admin → Настройки → Онлайн управление: адрес на сървъра + ключа на клиента + група.",
     server_url: "Адрес на сървъра", events_title: "Събития", only_blocked: "Само блокираните",
     change_pw: "Смяна на паролата", old_pw: "Текуща парола", new_pw: "Нова парола (поне 10 символа)",
+    sup_title: "Фирми за поддръжка", sup_hint: "Показват се на компютрите на учениците и учителите, когато има проблем: при блокирана програма или сайт, на заключения екран и в „Помощ“ от иконата до часовника. Първата фирма замества данните от раздел „Поддръжка“ на залите; втората е по желание. Компютрите получават промяната до няколко минути.", sup_first: "Основна фирма", sup_second: "Втора фирма (по желание)", sup_saved: "Запазено. Компютрите получават данните до няколко минути.",
     adm_title: "Администратори", adm_hint: "Всички администратори имат пълен достъп до конзолата. Всеки влиза със собствено име и парола.", adm_new: "Нов администратор", adm_username: "Потребител (латиница, цифри, . _ -)", adm_added: "Администраторът е добавен", adm_you: "(вие)", adm_confirm_del: "Да изтрия ли администратора %s? Той ще бъде изхвърлен от конзолата веднага.",
     move_group: "Премести в група", unsaved: "Има незапазени промени", group_message: "Съобщение до групата",
     no_snapshot: "Няма компютри с изпратени настройки в този клиент.", choose_device: "Изберете компютър:",
@@ -155,6 +156,7 @@ const T = {
     enroll_hint: "On each computer: AppGuard Admin → Settings → Online management: server URL + client key + group.",
     server_url: "Server URL", events_title: "Events", only_blocked: "Blocked only",
     change_pw: "Change password", old_pw: "Current password", new_pw: "New password (at least 10 characters)",
+    sup_title: "Support companies", sup_hint: "Shown on student and teacher computers when something goes wrong: a blocked program or site, the lock screen and “Help” from the tray icon. The first company replaces the details in the rooms’ “Support” tab; the second is optional. Computers receive the change within a few minutes.", sup_first: "Main company", sup_second: "Second company (optional)", sup_saved: "Saved. Computers receive the details within a few minutes.",
     adm_title: "Administrators", adm_hint: "Every administrator has full access to the console. Each signs in with their own username and password.", adm_new: "New administrator", adm_username: "Username (latin letters, digits, . _ -)", adm_added: "Administrator added", adm_you: "(you)", adm_confirm_del: "Delete administrator %s? They are signed out of the console at once.",
     move_group: "Move to group", unsaved: "There are unsaved changes", group_message: "Message to group",
     no_snapshot: "No computer of this client has sent its settings yet.", choose_device: "Choose a computer:",
@@ -1070,7 +1072,20 @@ function policyEditor(gid, revision) {
 
 // ------------------------------------------------------------------ настройки
 async function viewSettings() {
-  const admins = await api("GET", "/api/admin/admins");
+  const [admins, sup] = await Promise.all([api("GET", "/api/admin/admins"), api("GET", "/api/admin/settings/support")]);
+  const companies = sup.Companies;
+  const supField = (c, k, label, type) => h("label", { class: "f" }, h("span", {}, t(label)),
+    h("input", { type: "text", inputmode: type || "text", value: c[k] || "", maxlength: 200, oninput: (e) => { c[k] = e.target.value; } }));
+  const supportPanel = h("div", { class: "panel", style: "max-width:860px" },
+    h("h3", { style: "margin-top:0" }, t("sup_title")),
+    h("p", { class: "muted small" }, t("sup_hint")),
+    h("div", { class: "sup-grid" }, companies.map((c, i) => h("div", { class: "sup-card" },
+      h("h4", {}, t(i === 0 ? "sup_first" : "sup_second")),
+      supField(c, "Company", "company"), supField(c, "Phone", "phone", "tel"),
+      supField(c, "Email", "email", "email"), supField(c, "Website", "website")))),
+    h("div", { class: "row end" }, h("button", { class: "primary", onclick: async () => {
+      try { await api("PUT", "/api/admin/settings/support", { Companies: companies }); toast(t("sup_saved")); } catch (e) {}
+    } }, t("save"))));
   const o = h("input", { type: "password", autocomplete: "current-password" });
   const n = h("input", { type: "password", autocomplete: "new-password" });
   const au = h("input", { type: "text", autocomplete: "off", placeholder: "ivan.petrov" });
@@ -1099,7 +1114,7 @@ async function viewSettings() {
       h("label", { class: "f" }, h("span", {}, t("adm_username")), au),
       h("label", { class: "f" }, h("span", {}, t("new_pw")), ap)),
     h("div", { class: "row end" }, h("button", { class: "primary", onclick: addAdmin }, t("add"))));
-  layout("settings", [h("h1", {}, t("nav_settings")), adminsPanel, h("div", { class: "panel", style: "max-width:420px" },
+  layout("settings", [h("h1", {}, t("nav_settings")), supportPanel, adminsPanel, h("div", { class: "panel", style: "max-width:420px" },
     h("h3", { style: "margin-top:0" }, t("change_pw")),
     h("label", { class: "f" }, h("span", {}, t("old_pw")), o),
     h("label", { class: "f" }, h("span", {}, t("new_pw")), n),
