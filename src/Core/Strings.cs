@@ -62,12 +62,12 @@ namespace AppGuard.Core
             A("path", "Път", "Path");
 
             // --- Администраторски панел ---
-            A("admin.title", "AppGuard – Администриране", "AppGuard – Administration");
+            A("admin.title", "EduSafe – Администриране", "EduSafe – Administration");
             A("login.title", "Вход", "Sign in");
             A("login.prompt", "Въведете администраторската парола:", "Enter the administrator password:");
             A("login.wrong", "Грешна парола.", "Wrong password.");
             A("setpw.title", "Нова парола", "New password");
-            A("setpw.prompt", "Задайте администраторска парола за AppGuard (поне 6 символа):", "Set an AppGuard administrator password (at least 6 characters):");
+            A("setpw.prompt", "Задайте администраторска парола за EduSafe (поне 6 символа):", "Set an EduSafe administrator password (at least 6 characters):");
             A("setpw.repeat", "Повторете паролата:", "Repeat the password:");
             A("setpw.mismatch", "Паролите не съвпадат или са по-къси от 6 символа.", "Passwords do not match or are shorter than 6 characters.");
             A("tab.profiles", "Профили и програми", "Profiles and applications");

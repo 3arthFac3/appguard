@@ -46,7 +46,7 @@ namespace AppGuard.Service
                 ui.usri1_password = password;
                 ui.usri1_priv = USER_PRIV_USER;
                 ui.usri1_flags = UF_SCRIPT | UF_DONT_EXPIRE_PASSWD | UF_NORMAL_ACCOUNT | (student ? UF_PASSWD_CANT_CHANGE : 0);
-                ui.usri1_comment = student ? "AppGuard - ученик" : "AppGuard - учител";
+                ui.usri1_comment = student ? "EduSafe - ученик" : "EduSafe - учител";
                 uint parm;
                 int rc = NetUserAdd(null, 1, ref ui, out parm);
                 if (rc != 0) return Describe(rc);

@@ -1,10 +1,10 @@
-// AppGuard - учителски изглед (само своя кабинет). Без външни библиотеки.
+// EduSafe - учителски изглед (само своя кабинет). Без външни библиотеки.
 // © NV Technology LTD & TSN
 "use strict";
 
 const T = {
   bg: {
-    title: "AppGuard", role: "учител", signin: "Влез", logout: "Изход",
+    title: "EduSafe", role: "учител", signin: "Влез", logout: "Изход",
     err_login: "Грешен потребител или парола. Използвайте учителския акаунт, създаден от администратора в конзолата (Училища → зала → Учител), не акаунта за Windows.", err_many: "Твърде много неуспешни опити. Опитайте отново след 15 минути.",
     username: "Потребител", password: "Парола",
     hi_morning: "Добро утро!", hi_day: "Добър ден!", hi_evening: "Добър вечер!",
@@ -27,7 +27,7 @@ const T = {
     ago_s: "преди %d сек.", ago_m: "преди %d мин.", ago_h: "преди %d ч.", ago_d: "преди %d дни", never: "никога",
   },
   en: {
-    title: "AppGuard", role: "teacher", signin: "Sign in", logout: "Sign out",
+    title: "EduSafe", role: "teacher", signin: "Sign in", logout: "Sign out",
     err_login: "Wrong username or password. Use the teacher account the administrator created in the console (Schools → room → Teacher), not the Windows account.", err_many: "Too many failed attempts. Try again in 15 minutes.",
     username: "Username", password: "Password",
     hi_morning: "Good morning!", hi_day: "Hello!", hi_evening: "Good evening!",
@@ -204,7 +204,7 @@ function viewLogin() {
         h("ul", {}, (T[lang] || T.bg).board_points.map((x) => h("li", {}, x)))),
       art),
     h("form", { class: "tl-form", onsubmit: submit },
-      h("div", { class: "tl-brand" }, h("span", { class: "tl-logo" }, "AG"), h("span", {}, t("title")), h("span", { class: "tl-role" }, t("role"))),
+      h("div", { class: "tl-brand" }, h("span", { class: "tl-logo" }, "ES"), h("span", {}, t("title")), h("span", { class: "tl-role" }, t("role"))),
       h("h1", {}, hi),
       h("p", { class: "tl-lead" }, t("login_lead")),
       h("label", { class: "f" }, h("span", {}, t("username")), u),
@@ -216,7 +216,7 @@ function viewLogin() {
 // ------------------------------------------------------------------ рамка
 function header(me, online, total) {
   return h("header", {},
-    h("div", { class: "logo" }, h("span", {}, "AG"), t("title"),
+    h("div", { class: "logo" }, h("span", {}, "ES"), t("title"),
       h("small", { class: "ver", style: "margin-left:8px" }, t("role"))),
     h("div", { class: "who" },
       h("b", {}, me.name || ""), me.classroom ? h("span", { class: "muted" }, " · " + me.classroom) : null),

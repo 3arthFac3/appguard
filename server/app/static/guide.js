@@ -1,4 +1,4 @@
-// AppGuard Console - страница „Помощ": ръководство за администратора.
+// EduSafe Console - страница „Помощ": ръководство за администратора.
 // © NV Technology LTD & TSN
 "use strict";
 
@@ -7,22 +7,22 @@
 const GUIDE = {
   bg: {
     title: "Помощ",
-    lead: "Всичко, което ви трябва, за да добавите ново училище, да инсталирате AppGuard на компютрите и да ги поддържате.",
+    lead: "Всичко, което ви трябва, за да добавите ново училище, да инсталирате EduSafe на компютрите и да ги поддържате.",
     toc: "Съдържание",
     quick_schools: "Бързо инсталиране",
     quick_hint: "Изберете училище, за да получите готовия ред за инсталиране на компютрите му.",
     dl_title: "Файл за инсталиране (двоен клик)",
-    dl_hint: "Свалете файла и го пуснете на компютъра – от флашка, споделена папка или като го свалите направо там. Сам иска администраторски права и инсталира AppGuard в избраното училище.",
+    dl_hint: "Свалете файла и го пуснете на компютъра – от флашка, споделена папка или като го свалите направо там. Сам иска администраторски права и инсталира EduSafe в избраното училище.",
     dl_school: "Училище", dl_room: "Кабинет", dl_enforce: "Блокиране веднага",
     dl_student: "Ученически компютър", dl_teacher: "Учителски компютър",
     dl_note: "Учителският компютър отива в група „Учителски компютри“ в режим наблюдение. При отваряне Windows може да попита „Да се изпълни ли файлът?“ – изберете „Изпълни“, после „Да“ за администраторски права.",
-    dl_teacher_group: "Учителски компютри", dl_file_student: "AppGuard-ученик", dl_file_teacher: "AppGuard-учител",
+    dl_teacher_group: "Учителски компютри", dl_file_student: "EduSafe-ученик", dl_file_teacher: "EduSafe-учител",
     no_schools: "Още няма добавени училища. Добавете първо училище от „Училища“.",
     sections: [
       { id: "start", h: "1. Ново училище – от нулата до работещи компютри", body: [
         ["ol",
           "„Училища“ → напишете името на училището → „Добави“.",
-          "Задайте акаунтите в Windows (прозорецът се отваря сам): ученически и учителски акаунт с пароли. AppGuard ги създава на всеки компютър.",
+          "Задайте акаунтите в Windows (прозорецът се отваря сам): ученически и учителски акаунт с пароли. EduSafe ги създава на всеки компютър.",
           "„Инсталиране“ до училището → въведете кабинета (напр. „Кабинет 1“) → копирайте реда.",
           "На всеки компютър в кабинета пуснете реда в PowerShell като администратор (вижте т. 2).",
           "До минута компютърът се появява в „Компютри“, в избрания кабинет.",
@@ -37,12 +37,12 @@ const GUIDE = {
           "Влезте в Windows с администраторски акаунт.",
           "Десен бутон върху „Старт“ → „Терминал (администратор)“ или „Windows PowerShell (администратор)“.",
           "Поставете реда от „Инсталиране“ (десен бутон в прозореца поставя) и натиснете Enter.",
-          "Изчакайте „AppGuard е инсталиран“. Програмата се сваля от конзолата и целостта ѝ се проверява преди инсталиране.",
+          "Изчакайте „EduSafe е инсталиран“. Програмата се сваля от конзолата и целостта ѝ се проверява преди инсталиране.",
           "Проверете в „Компютри“, че компютърът е „на линия“."],
         "Отметката „Блокиране веднага“: без нея компютърът първо само наблюдава (нищо не спира, но записва какво се пуска). Така можете да видите кои програми ползват в кабинета и да ги разрешите, преди да включите блокирането.",
         "Един и същ ред важи за всички компютри в кабинета. За друг кабинет сменете името в „Инсталиране“ и копирайте новия ред.",
-        "Нова версия на AppGuard: пуснете същия ред отново на компютъра – програмата се обновява, настройките остават.",
-        "Без интернет към конзолата: „Инсталиране“ → „Другият начин: от папка“ – копирате папката с AppGuard на флашка и пускате install.ps1 от нея.",
+        "Нова версия на EduSafe: пуснете същия ред отново на компютъра – програмата се обновява, настройките остават.",
+        "Без интернет към конзолата: „Инсталиране“ → „Другият начин: от папка“ – копирате папката с EduSafe на флашка и пускате install.ps1 от нея.",
       ]},
       { id: "policy", h: "3. Кабинети и политика (какво е разрешено)", body: [
         "Всеки кабинет има своя политика: кои програми и сайтове са разрешени и за кои акаунти. Отваря се от „Училища“ → училището → кабинета.",
@@ -53,7 +53,7 @@ const GUIDE = {
           "„Потребители“ – кой акаунт с кой профил работи.",
           "„Поддръжка“ – текст на съобщенията. Данните за контакт се вземат от „Настройки“ → „Фирми за поддръжка“."],
         "Най-бързият начин да съберете разрешените програми: оставете кабинета в режим наблюдение един-два дни, после отворете „Събития“ – до всяка програма, която би била спряна, има бутон „Разреши“.",
-        "„Вземи от компютър“ копира настройките от компютър, който вече е настроен на място с AppGuard Admin.",
+        "„Вземи от компютър“ копира настройките от компютър, който вече е настроен на място с EduSafe Admin.",
         "След „Запази“ компютрите получават новата политика до няколко минути.",
       ]},
       { id: "remote", h: "4. Управление от конзолата", body: [
@@ -106,22 +106,22 @@ const GUIDE = {
   },
   en: {
     title: "Help",
-    lead: "Everything you need to add a new school, install AppGuard on its computers and keep them running.",
+    lead: "Everything you need to add a new school, install EduSafe on its computers and keep them running.",
     toc: "Contents",
     quick_schools: "Quick install",
     quick_hint: "Pick a school to get the ready-made install line for its computers.",
     dl_title: "Install file (double-click)",
-    dl_hint: "Download the file and run it on the computer – from a USB stick, a shared folder or by downloading it there. It asks for administrator rights and installs AppGuard for the chosen school.",
+    dl_hint: "Download the file and run it on the computer – from a USB stick, a shared folder or by downloading it there. It asks for administrator rights and installs EduSafe for the chosen school.",
     dl_school: "School", dl_room: "Classroom", dl_enforce: "Enforce immediately",
     dl_student: "Student computer", dl_teacher: "Teacher computer",
     dl_note: "The teacher computer goes to the group “Teacher computers” in audit mode. Windows may ask whether to run the file – choose “Run”, then “Yes” for administrator rights.",
-    dl_teacher_group: "Teacher computers", dl_file_student: "AppGuard-student", dl_file_teacher: "AppGuard-teacher",
+    dl_teacher_group: "Teacher computers", dl_file_student: "EduSafe-student", dl_file_teacher: "EduSafe-teacher",
     no_schools: "No schools yet. Add a school first under “Schools”.",
     sections: [
       { id: "start", h: "1. New school – from zero to working computers", body: [
         ["ol",
           "“Schools” → type the school name → “Add”.",
-          "Set the Windows accounts (the dialog opens by itself): a student and a teacher account with passwords. AppGuard creates them on every computer.",
+          "Set the Windows accounts (the dialog opens by itself): a student and a teacher account with passwords. EduSafe creates them on every computer.",
           "“Install” next to the school → enter the classroom (e.g. “Room 1”) → copy the line.",
           "Run the line on each computer in PowerShell as administrator (see 2).",
           "Within a minute the computer appears under “Computers”, in the chosen classroom.",
@@ -136,12 +136,12 @@ const GUIDE = {
           "Sign in to Windows with an administrator account.",
           "Right-click “Start” → “Terminal (Admin)” or “Windows PowerShell (Admin)”.",
           "Paste the line from “Install” (right-click pastes) and press Enter.",
-          "Wait for “AppGuard installed”. The program is downloaded from the console and its integrity is checked before installing.",
+          "Wait for “EduSafe installed”. The program is downloaded from the console and its integrity is checked before installing.",
           "Check under “Computers” that the computer is online."],
         "“Enforce immediately”: without it the computer only audits at first (blocks nothing but records what runs), so you can allow the programs the classroom uses before enforcing.",
         "The same line works for every computer in the classroom. For another classroom change the name in “Install” and copy the new line.",
-        "New AppGuard version: run the same line again – the program updates, settings are kept.",
-        "No internet to the console: “Install” → “The other way: from a folder” – copy the AppGuard folder on a USB stick and run install.ps1 from it.",
+        "New EduSafe version: run the same line again – the program updates, settings are kept.",
+        "No internet to the console: “Install” → “The other way: from a folder” – copy the EduSafe folder on a USB stick and run install.ps1 from it.",
       ]},
       { id: "policy", h: "3. Classrooms and policy (what is allowed)", body: [
         "Each classroom has its own policy: which programs and sites are allowed, and for which accounts. Open it from “Schools” → the school → the classroom.",
@@ -152,7 +152,7 @@ const GUIDE = {
           "“Users” – which account uses which profile.",
           "“Support” – message text. Contact details come from “Settings” → “Support companies”."],
         "Fastest way to collect allowed programs: leave the classroom in audit mode for a day or two, then open “Events” – every program that would have been stopped has an “Allow” button.",
-        "“Copy from computer” copies the settings of a computer already configured locally with AppGuard Admin.",
+        "“Copy from computer” copies the settings of a computer already configured locally with EduSafe Admin.",
         "After “Save” computers receive the new policy within a few minutes.",
       ]},
       { id: "remote", h: "4. Remote control", body: [
@@ -235,7 +235,7 @@ function installCmd(key, group, enforce) {
   for (let i = 0; i < ps.length; i++) { const c = ps.charCodeAt(i); bytes[2 * i] = c & 255; bytes[2 * i + 1] = c >> 8; }
   let bin = ""; bytes.forEach((b) => (bin += String.fromCharCode(b)));
   return ["@echo off",
-    "rem AppGuard install. Console: " + o,
+    "rem EduSafe install. Console: " + o,
     "net session >nul 2>&1",
     "if errorlevel 1 (",
     "  powershell -NoProfile -Command \"Start-Process -FilePath '%~f0' -Verb RunAs\"",

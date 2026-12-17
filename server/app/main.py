@@ -1,4 +1,4 @@
-"""AppGuard Console - сървър за отдалечено управление.
+"""EduSafe Console - сървър за отдалечено управление.
 © NV Technology LTD & TSN
 
 Компютрите (клиентите) се свързват само навън, към този сървър, по HTTPS.
@@ -30,7 +30,7 @@ STATIC = os.path.join(os.path.dirname(__file__), "static")
 from . import VERSION
 from . import license as lic
 
-app = FastAPI(title="AppGuard Console", version=VERSION, docs_url=None, redoc_url=None)
+app = FastAPI(title="EduSafe Console", version=VERSION, docs_url=None, redoc_url=None)
 waiters: dict[str, asyncio.Event] = {}
 login_failures: dict[str, list[float]] = {}
 # Жив екран (в паметта, не в базата - кадрите са мимолетни):

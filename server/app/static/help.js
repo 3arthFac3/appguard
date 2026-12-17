@@ -1,4 +1,4 @@
-// AppGuard Console - обяснения при задържане на мишката върху име на поле, колона, бутон или раздел.
+// EduSafe Console - обяснения при задържане на мишката върху име на поле, колона, бутон или раздел.
 // Ключовете са същите като в преводите (T) в app.js. Надписите с обяснение са с пунктирана линия.
 "use strict";
 
@@ -6,7 +6,7 @@ const HELP = {
   bg: {
     // табло
     c_clients: "Брой организации (училища, офиси), които обслужвате.",
-    c_devices: "Брой компютри с инсталиран AppGuard, регистрирани в конзолата.",
+    c_devices: "Брой компютри с инсталиран EduSafe, регистрирани в конзолата.",
     c_online: "Компютри, които са се свързали със сървъра през последните няколко минути.",
     c_enforcing: "Компютри в режим „Блокиране“. Останалите само наблюдават и нищо не спират.",
     c_locked: "Компютри, заключени от конзолата. На екрана им стои екранът за заключване.",
@@ -22,7 +22,7 @@ const HELP = {
     mode: "„Блокиране“ – неразрешените програми се спират. „Наблюдение“ – само се записват.",
     policy: "„актуална“ – компютърът има последната версия на политиката. „изчаква“ – ще я получи при следващата връзка.",
     last_seen: "Кога компютърът се е свързал последно със сървъра.",
-    version: "Версията на AppGuard на компютъра.",
+    version: "Версията на EduSafe на компютъра.",
     time: "Кога е станало събитието (по часовника на компютъра).",
     action: "„Блокирано“ – програмата е спряна. „Наблюдение“ – щеше да бъде спряна. Сигналите са за думи и сайтове.",
     profile: "Профилът (ученици, персонал, администратори) определя какви програми и сайтове са разрешени.",
@@ -45,10 +45,10 @@ const HELP = {
     mac: "Физически адрес на мрежовата карта.",
     boot: "Кога компютърът е включен последно.",
     users_logged: "Всички потребители с отворена сесия в момента.",
-    agent_ok: "Агентът показва съобщенията и следи браузъра. Ако липсва, AppGuard го пуска отново сам.",
+    agent_ok: "Агентът показва съобщенията и следи браузъра. Ако липсва, EduSafe го пуска отново сам.",
 
     // действия
-    act_lock: "Заключва компютъра с екран на AppGuard. Не може да се ползва, докато не го отключите от конзолата. Остава заключен и след рестарт.",
+    act_lock: "Заключва компютъра с екран на EduSafe. Не може да се ползва, докато не го отключите от конзолата. Остава заключен и след рестарт.",
     act_unlock: "Маха заключването от конзолата.",
     act_lockscreen: "Заключва сесията на Windows (като Win+L). Потребителят влиза отново със своята парола.",
     act_logoff: "Затваря сесията на потребителя. Незапазената работа се губи.",
@@ -66,7 +66,7 @@ const HELP = {
     support: "Данните на поддържащата фирма, които се показват в съобщенията.",
 
     // политика – общи
-    protection: "Дали AppGuard спира неразрешените програми или само записва какво би спрял.",
+    protection: "Дали EduSafe спира неразрешените програми или само записва какво би спрял.",
     enforce_long: "Неразрешените програми се затварят веднага и потребителят вижда съобщение.",
     audit_long: "Нищо не се спира. Подходящо първите дни – виждате в „Събития“ какво би било блокирано и го разрешавате.",
     language: "Езикът на съобщенията, които виждат потребителите на компютрите.",
@@ -77,7 +77,7 @@ const HELP = {
     // политика – профили
     restricted: "Пускат се само програмите от „Разрешени програми“ (плюс базовите за всички).",
     unrestricted: "Всичко е разрешено. За администратори.",
-    base_profile: "Програми, разрешени за всички профили – Windows, антивирус, AppGuard. Не ги махайте.",
+    base_profile: "Програми, разрешени за всички профили – Windows, антивирус, EduSafe. Не ги махайте.",
     block_tools: "Спира cmd, PowerShell, regedit, диспечера на задачите и др., дори да са в Windows. Препоръчва се за ученици.",
     rules: "Списък с програмите, които този профил може да пуска.",
     name: "Описателно име – само за вас.",
@@ -115,7 +115,7 @@ const HELP = {
   },
   en: {
     c_clients: "Number of organisations (schools, offices) you support.",
-    c_devices: "Computers with AppGuard registered in the console.",
+    c_devices: "Computers with EduSafe registered in the console.",
     c_online: "Computers that contacted the server in the last few minutes.",
     c_enforcing: "Computers in Enforce mode. The others only audit and stop nothing.",
     c_locked: "Computers locked from the console.",
@@ -129,7 +129,7 @@ const HELP = {
     mode: "Enforce – disallowed apps are stopped. Audit – they are only logged.",
     policy: "Synced – the computer has the latest policy. Pending – it will get it on its next connection.",
     last_seen: "When the computer last contacted the server.",
-    version: "AppGuard version on the computer.",
+    version: "EduSafe version on the computer.",
     time: "When the event happened (computer clock).",
     action: "Blocked – the app was stopped. Audit – it would have been stopped. Alerts are for keywords and websites.",
     profile: "The profile (students, staff, administrators) decides which apps and sites are allowed.",
@@ -145,8 +145,8 @@ const HELP = {
     model: "Manufacturer and model.", cpu: "Processor.", ram: "Memory.", disk: "Size and free space of the system drive.",
     serial: "BIOS serial number – useful for warranty and inventory.", mac: "Network card hardware address.",
     boot: "When the computer was last started.", users_logged: "All users with an open session.",
-    agent_ok: "The agent shows messages and watches the browser. If it is missing, AppGuard restarts it.",
-    act_lock: "Locks the computer with the AppGuard screen until you unlock it from the console. Survives a restart.",
+    agent_ok: "The agent shows messages and watches the browser. If it is missing, EduSafe restarts it.",
+    act_lock: "Locks the computer with the EduSafe screen until you unlock it from the console. Survives a restart.",
     act_unlock: "Removes the console lock.",
     act_lockscreen: "Locks the Windows session (like Win+L). The user signs in again with their password.",
     act_logoff: "Signs the user out. Unsaved work is lost.",
@@ -160,7 +160,7 @@ const HELP = {
     web_filter: "Blocked websites, safe search and keyword alerts.",
     users: "Which Windows account uses which profile.",
     support: "Support company details shown in messages.",
-    protection: "Whether AppGuard stops disallowed apps or only logs what it would stop.",
+    protection: "Whether EduSafe stops disallowed apps or only logs what it would stop.",
     enforce_long: "Disallowed apps are closed immediately and the user sees a message.",
     audit_long: "Nothing is stopped. Useful for the first days – see in Events what would be blocked and allow it.",
     language: "Language of the messages users see.",
@@ -169,7 +169,7 @@ const HELP = {
     silent_block: "Apps Windows starts by itself. If not allowed they are stopped quietly – no message, no event flood. One file name per line.",
     restricted: "Only the listed applications run (plus the base ones for everyone).",
     unrestricted: "Everything is allowed. For administrators.",
-    base_profile: "Applications allowed for every profile – Windows, antivirus, AppGuard. Do not remove them.",
+    base_profile: "Applications allowed for every profile – Windows, antivirus, EduSafe. Do not remove them.",
     block_tools: "Stops cmd, PowerShell, regedit, Task Manager etc., even though they are part of Windows. Recommended for students.",
     rules: "Applications this profile may run.",
     name: "A descriptive name, for you only.",

@@ -97,7 +97,7 @@ namespace AppGuard.Service
             // Агентът трябва да работи във всяка сесия - ако някой го затвори, пускаме го отново.
             agentTimer = new Timer(delegate { RefreshLicense(false); ApplyWebPolicies(); EnsureAgents(); }, null, 3000, 10000);
 
-            Log.Info("AppGuard " + AppVersion.Current + " стартира. Режим: " + (IsEnforcing ? "БЛОКИРАНЕ" : "наблюдение") + ", ID: " + device.DeviceId);
+            Log.Info("EduSafe " + AppVersion.Current + " стартира. Режим: " + (IsEnforcing ? "БЛОКИРАНЕ" : "наблюдение") + ", ID: " + device.DeviceId);
         }
 
         public bool IsEnforcing { get { Policy p = CurrentPolicy; return p != null && p.Enforce && !forceAudit && LicenseAllowed; } }
@@ -594,7 +594,7 @@ namespace AppGuard.Service
             if (sweepTimer != null) sweepTimer.Dispose();
             if (reloadTimer != null) reloadTimer.Dispose();
             if (notify != null) notify.Stop();
-            Log.Info("AppGuard спря.");
+            Log.Info("EduSafe спря.");
         }
     }
 }

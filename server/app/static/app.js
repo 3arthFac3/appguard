@@ -1,4 +1,4 @@
-// AppGuard Console - уеб интерфейс (без външни библиотеки)
+// EduSafe Console - уеб интерфейс (без външни библиотеки)
 // © NV Technology LTD & TSN
 "use strict";
 
@@ -28,7 +28,7 @@ const T = {
     c_clients: "Клиенти", c_devices: "Компютри", c_online: "Онлайн", c_enforcing: "С блокиране", c_blocked: "Блокирания (24 ч.)",
     all_clients: "Всички училища", computer: "Компютър", client: "Училище", group: "Зала", mode: "Режим", policy: "Политика",
     last_seen: "Последно", version: "Версия", enforce: "Блокиране", audit: "Наблюдение", synced: "актуална", pending: "изчаква",
-    local: "локална", no_group: "без група", no_devices: "Още няма компютри. Добавете клиент и въведете ключа му в AppGuard на компютъра.",
+    local: "локална", no_group: "без група", no_devices: "Още няма компютри. Добавете клиент и въведете ключа му в EduSafe на компютъра.",
     sync_now: "Синхронизирай сега", send_message: "Изпрати съобщение", message_prompt: "Текст на съобщението до потребителите:",
     delete: "Изтрий", save: "Запази", cancel: "Отказ", ok: "Добре", confirm_title: "Потвърждение", add: "Добави", rename: "Преименувай", note: "Бележка",
     confirm_delete: "Сигурни ли сте?", sent: "Изпратено", saved: "Запазено и изпратено към компютрите",
@@ -50,7 +50,7 @@ const T = {
     msg_bg: "Съобщение (BG) – празно = стандартно", msg_en: "Съобщение (EN) – празно = стандартно",
     clients_title: "Училища", new_client: "Ново училище", client_name: "Име (напр. СУ „Христо Ботев“)",
     enroll_key: "Ключ за регистрация", new_key: "Нов ключ", copy: "Копирай", copied: "Копирано",
-    enroll_hint: "На всеки компютър: AppGuard Admin → Настройки → Онлайн управление: адрес на сървъра + ключа на клиента + група.",
+    enroll_hint: "На всеки компютър: EduSafe Admin → Настройки → Онлайн управление: адрес на сървъра + ключа на клиента + група.",
     server_url: "Адрес на сървъра", events_title: "Събития", only_blocked: "Само блокираните",
     change_pw: "Смяна на паролата", old_pw: "Текуща парола", new_pw: "Нова парола (поне 10 символа)",
     sup_title: "Фирми за поддръжка", sup_hint: "Показват се на компютрите на учениците и учителите, когато има проблем: при блокирана програма или сайт, на заключения екран и в „Помощ“ от иконата до часовника. Първата фирма замества данните от раздел „Поддръжка“ на залите; втората е по желание. Компютрите получават промяната до няколко минути.", sup_first: "Основна фирма", sup_second: "Втора фирма (по желание)", sup_saved: "Запазено. Компютрите получават данните до няколко минути.",
@@ -75,7 +75,7 @@ const T = {
     lic_zero: "0 компютъра = без ограничение. Лицензът замества досегашния на клиента.", lic_issue: "Издай лиценза", lic_new: "Нов лиценз",
     lic_nokey: "Тайният ключ не е на сървъра – така е най-сигурно. Издавайте лиценз от Училища → „Лиценз…“: изберете файла с ключа от вашия компютър и браузърът подписва лиценза.",
     lic_paste_title: "Постави лиценз, издаден другаде", nav_licenses: "Лицензи", lic_download: "Изтегли .lic", lic_replaced: "заменен с по-нов",
-    lic_sign_issue: "Подпиши и издай", lic_keyfile: "Таен ключ (appguard-license-private.xml от вашия компютър)", lic_key_local: "Ключът се използва само от браузъра на този компютър и не се изпраща към сървъра. Изберете го наново при всяко издаване.", lic_need_key: "Изберете файла с тайния ключ.", lic_bad_key: "Файлът не е валиден таен ключ на AppGuard.", lic_need_https: "Подписването работи само през защитена връзка (https).", lic_need_date: "Изберете дата или „Безсрочен“.",
+    lic_sign_issue: "Подпиши и издай", lic_keyfile: "Таен ключ (appguard-license-private.xml от вашия компютър)", lic_key_local: "Ключът се използва само от браузъра на този компютър и не се изпраща към сървъра. Изберете го наново при всяко издаване.", lic_need_key: "Изберете файла с тайния ключ.", lic_bad_key: "Файлът не е валиден таен ключ на EduSafe.", lic_need_https: "Подписването работи само през защитена връзка (https).", lic_need_date: "Изберете дата или „Безсрочен“.",
     lic_server: "само за",
     lic_soon: "изтича след %d дни", lic_valid: "валиден", lic_issued_on: "Издаден", lic_state: "Състояние", lic_by: "Издал",
     lic_empty: "Още няма издадени лицензи от конзолата.", lic_howto: "Лиценз се издава от Клиенти → „Лиценз…“ при съответния клиент. Тук е регистърът на всички издадени лицензи.",
@@ -83,14 +83,14 @@ const T = {
     acc_student: "Ученически акаунт", acc_teacher: "Учителски акаунт", r_student: "Ученик", r_teacher: "Учител", acc_pw: "с парола",
     acc_student_hint: "С него влизат учениците. Паролата е една за всички компютри в училището; ученикът не може да я смени.",
     acc_teacher_hint: "Получава профил „Персонал“ във всички кабинети. Учителят може да смени паролата си, но конзолата я връща на всеки 6 часа.",
-    acc_intro: "AppGuard задава тези пароли на всички компютри в училището до минута. Така след излизане от акаунта (или заключване) винаги може да се влезе отново със същата парола. Администраторски акаунти не се променят.",
+    acc_intro: "EduSafe задава тези пароли на всички компютри в училището до минута. Така след излизане от акаунта (или заключване) винаги може да се влезе отново със същата парола. Администраторски акаунти не се променят.",
     acc_create: "Създай акаунтите на компютрите, ако липсват", acc_status: "Състояние по компютри", acc_applied: "приложено",
     acc_pending: "изчаква", acc_saved: "Запазено. Компютрите прилагат паролите до минута.",
     acc_empty_pw: "Акаунт без парола – всеки ще може да влезе в него с едно щракване. Да продължа ли?",
     inst_btn: "Инсталиране", inst_title: "Инсталиране на компютър", inst_enforce: "Блокиране веднага (иначе първо само наблюдение)",
-    inst_hint: "На всеки компютър: копирайте папката с AppGuard (build) на компютъра, отворете PowerShell като администратор в нея и изпълнете командата. Компютърът се появява в конзолата до минута, в избрания кабинет.",
+    inst_hint: "На всеки компютър: копирайте папката с EduSafe (build) на компютъра, отворете PowerShell като администратор в нея и изпълнете командата. Компютърът се появява в конзолата до минута, в избрания кабинет.",
     inst_web: "От сървъра (един ред) – препоръчано",
-    inst_web_hint: "На всеки компютър отворете PowerShell като администратор и изпълнете този ред – сам сваля AppGuard от конзолата и инсталира. Изисква конзолата да е с валиден TLS сертификат (не самоподписан).",
+    inst_web_hint: "На всеки компютър отворете PowerShell като администратор и изпълнете този ред – сам сваля EduSafe от конзолата и инсталира. Изисква конзолата да е с валиден TLS сертификат (не самоподписан).",
     inst_folder: "Другият начин: от папка с файловете",
     license: "Лиценз", lic_none: "няма – компютрите са в пробен период (14 дни)", lic_set: "Лиценз…", lic_remove: "Премахни лиценза",
     lic_paste: "Поставете текста на лиценза (файлът .lic, издаден с AppGuard-License.ps1):", lic_saved: "Лицензът е записан. Компютрите го получават до минута.",
@@ -131,7 +131,7 @@ const T = {
     c_clients: "Clients", c_devices: "Computers", c_online: "Online", c_enforcing: "Enforcing", c_blocked: "Blocked (24 h)",
     all_clients: "All schools", computer: "Computer", client: "School", group: "Room", mode: "Mode", policy: "Policy",
     last_seen: "Last seen", version: "Version", enforce: "Enforce", audit: "Monitor", synced: "up to date", pending: "pending",
-    local: "local", no_group: "no group", no_devices: "No computers yet. Add a client and enter its key in AppGuard on the computer.",
+    local: "local", no_group: "no group", no_devices: "No computers yet. Add a client and enter its key in EduSafe on the computer.",
     sync_now: "Sync now", send_message: "Send message", message_prompt: "Message text for the users:",
     delete: "Delete", save: "Save", cancel: "Cancel", ok: "OK", confirm_title: "Please confirm", add: "Add", rename: "Rename", note: "Note",
     confirm_delete: "Are you sure?", sent: "Sent", saved: "Saved and sent to the computers",
@@ -153,7 +153,7 @@ const T = {
     msg_bg: "Message (BG) – empty = default", msg_en: "Message (EN) – empty = default",
     clients_title: "Schools", new_client: "New school", client_name: "Name (e.g. Hristo Botev School)",
     enroll_key: "Enrollment key", new_key: "New key", copy: "Copy", copied: "Copied",
-    enroll_hint: "On each computer: AppGuard Admin → Settings → Online management: server URL + client key + group.",
+    enroll_hint: "On each computer: EduSafe Admin → Settings → Online management: server URL + client key + group.",
     server_url: "Server URL", events_title: "Events", only_blocked: "Blocked only",
     change_pw: "Change password", old_pw: "Current password", new_pw: "New password (at least 10 characters)",
     sup_title: "Support companies", sup_hint: "Shown on student and teacher computers when something goes wrong: a blocked program or site, the lock screen and “Help” from the tray icon. The first company replaces the details in the rooms’ “Support” tab; the second is optional. Computers receive the change within a few minutes.", sup_first: "Main company", sup_second: "Second company (optional)", sup_saved: "Saved. Computers receive the details within a few minutes.",
@@ -178,7 +178,7 @@ const T = {
     lic_zero: "0 computers = unlimited. The licence replaces the client's current one.", lic_issue: "Issue licence", lic_new: "New licence",
     lic_nokey: "The private key is not on the server – that is the safest way. Issue licences from Schools → “Licence…”: choose the key file from your computer and the browser signs the licence.",
     lic_paste_title: "Paste a licence issued elsewhere", nav_licenses: "Licences", lic_download: "Download .lic", lic_replaced: "replaced by a newer one",
-    lic_sign_issue: "Sign and issue", lic_keyfile: "Private key (appguard-license-private.xml from your computer)", lic_key_local: "The key is used only by this computer's browser and is never sent to the server. Pick it again for every licence.", lic_need_key: "Choose the private key file.", lic_bad_key: "This file is not a valid AppGuard private key.", lic_need_https: "Signing works only over a secure connection (https).", lic_need_date: "Choose a date or “Unlimited”.",
+    lic_sign_issue: "Sign and issue", lic_keyfile: "Private key (appguard-license-private.xml from your computer)", lic_key_local: "The key is used only by this computer's browser and is never sent to the server. Pick it again for every licence.", lic_need_key: "Choose the private key file.", lic_bad_key: "This file is not a valid EduSafe private key.", lic_need_https: "Signing works only over a secure connection (https).", lic_need_date: "Choose a date or “Unlimited”.",
     lic_server: "only for",
     lic_soon: "expires in %d days", lic_valid: "valid", lic_issued_on: "Issued", lic_state: "Status", lic_by: "Issued by",
     lic_empty: "No licences issued from the console yet.", lic_howto: "Issue a licence from Clients → “Licence…” for that client. This is the register of all issued licences.",
@@ -186,14 +186,14 @@ const T = {
     acc_student: "Student account", acc_teacher: "Teacher account", r_student: "Student", r_teacher: "Teacher", acc_pw: "with password",
     acc_student_hint: "Students sign in with it. One password for every computer in the school; students cannot change it.",
     acc_teacher_hint: "Gets the Staff profile in every classroom. The teacher may change the password, but the console restores it every 6 hours.",
-    acc_intro: "AppGuard sets these passwords on every computer in the school within a minute, so after signing out (or locking) you can always sign back in with the same password. Administrator accounts are never changed.",
+    acc_intro: "EduSafe sets these passwords on every computer in the school within a minute, so after signing out (or locking) you can always sign back in with the same password. Administrator accounts are never changed.",
     acc_create: "Create the accounts on computers where they are missing", acc_status: "Status per computer", acc_applied: "applied",
     acc_pending: "pending", acc_saved: "Saved. Computers apply the passwords within a minute.",
     acc_empty_pw: "An account without a password – anyone can sign in with one click. Continue?",
     inst_btn: "Install", inst_title: "Install on a computer", inst_enforce: "Enforce immediately (otherwise audit first)",
-    inst_hint: "On each computer: copy the AppGuard folder (build) to it, open PowerShell as administrator there and run the command. The computer appears in the console within a minute, in the chosen classroom.",
+    inst_hint: "On each computer: copy the EduSafe folder (build) to it, open PowerShell as administrator there and run the command. The computer appears in the console within a minute, in the chosen classroom.",
     inst_web: "From the server (one line) – recommended",
-    inst_web_hint: "On each computer open PowerShell as administrator and run this line – it downloads AppGuard from the console and installs it. Requires the console to have a valid TLS certificate (not self-signed).",
+    inst_web_hint: "On each computer open PowerShell as administrator and run this line – it downloads EduSafe from the console and installs it. Requires the console to have a valid TLS certificate (not self-signed).",
     inst_folder: "The other way: from a folder with the files",
     license: "Licence", lic_none: "none – computers run a 14-day trial", lic_set: "Licence…", lic_remove: "Remove licence",
     lic_paste: "Paste the licence text (the .lic file issued with AppGuard-License.ps1):", lic_saved: "Licence saved. Computers receive it within a minute.",
@@ -439,7 +439,7 @@ async function licenseDialog(c) {
   document.body.append(ov);
 }
 
-// Акаунтите в Windows на училището: ученик и учител с пароли, които AppGuard задава на всички компютри
+// Акаунтите в Windows на училището: ученик и учител с пароли, които EduSafe задава на всички компютри
 async function accountsDialog(c) {
   const a = await api("GET", `/api/admin/clients/${c.id}/accounts`);
   const get = (role, def) => a.Items.find((i) => i.Role === role) || { Name: def, Password: "" };
@@ -619,7 +619,7 @@ function layout(active, content) {
     onclick: () => (document.body.classList.contains("menu-open") ? closeMenu() : openMenu()) }, h("span", {}), h("span", {}), h("span", {}));
   const drawer = h("aside", { class: "drawer", "aria-label": t("menu") },
     h("div", { class: "drawer-head" },
-      h("div", { class: "logo" }, h("span", {}, "AG"), "AppGuard"),
+      h("div", { class: "logo" }, h("span", {}, "ES"), "EduSafe"),
       h("button", { class: "drawer-x", type: "button", "aria-label": t("close"), onclick: closeMenu }, "✕")),
     h("nav", {}, links()),
     h("div", { class: "drawer-foot" },
@@ -629,7 +629,7 @@ function layout(active, content) {
   document.body.classList.remove("menu-open");
   $app().replaceChildren(
     h("header", {},
-      h("div", { class: "logo" }, h("span", {}, "AG"), "AppGuard Console", h("small", { class: "ver" }, VERSION)),
+      h("div", { class: "logo" }, h("span", {}, "ES"), "EduSafe Console", h("small", { class: "ver" }, VERSION)),
       h("nav", { class: "top-nav" }, links()),
       h("div", { class: "right" },
         h("button", { class: "small", onclick: toggleLang }, lang === "bg" ? "EN" : "BG"),
@@ -674,7 +674,7 @@ function viewLogin() {
     h("div", { class: "al-glow g1" }), h("div", { class: "al-glow g2" }),
     h("div", { class: "al-shell" },
       h("section", { class: "al-hero" },
-        h("div", { class: "al-brand" }, h("span", { class: "al-logo" }, "AG"), "AppGuard", h("span", { class: "al-pill" }, "Console")),
+        h("div", { class: "al-brand" }, h("span", { class: "al-logo" }, "ES"), "EduSafe", h("span", { class: "al-pill" }, "Console")),
         h("h2", {}, t("al_head")),
         h("p", {}, t("al_sub")),
         h("ul", { class: "al-feats" },
@@ -835,7 +835,7 @@ async function pollAlerts() {
     beep();
     toast("🔔 " + alertText(fresh[fresh.length - 1]) + (fresh.length > 1 ? ` (+${fresh.length - 1})` : ""), true);
     if (window.Notification && Notification.permission === "granted")
-      fresh.slice(-3).forEach((a) => new Notification("AppGuard · " + t("new_alert"), { body: alertText(a), tag: "ag" + a.id }));
+      fresh.slice(-3).forEach((a) => new Notification("EduSafe · " + t("new_alert"), { body: alertText(a), tag: "ag" + a.id }));
     const pg = (location.hash.replace(/^#\/?/, "") || "").split(/[/?]/)[0];
     if (pg === "alerts") route();
   } catch (e) {}

@@ -1,4 +1,4 @@
-﻿# AppGuard - инсталиране (стартирайте като администратор от папката с компилираните файлове).
+﻿# EduSafe - инсталиране (стартирайте като администратор от папката с компилираните файлове).
 #   powershell -ExecutionPolicy Bypass -File .\install.ps1
 # Параметри:
 #   -Enforce        : включва блокирането веднага (по подразбиране започва в режим "само наблюдение")
@@ -49,10 +49,10 @@ icacls $data /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(C
 # 4) Windows услуга: автоматичен старт, рестартиране при срив
 $bin = '"' + (Join-Path $dest 'AppGuardService.exe') + '"'
 if (-not (Get-Service $svc -ErrorAction SilentlyContinue)) {
-    sc.exe create $svc binPath= $bin start= auto obj= LocalSystem DisplayName= 'AppGuard Protection' | Out-Null
+    sc.exe create $svc binPath= $bin start= auto obj= LocalSystem DisplayName= 'EduSafe Protection' | Out-Null
 }
 else {
-    sc.exe config $svc binPath= $bin start= auto | Out-Null
+    sc.exe config $svc binPath= $bin start= auto DisplayName= 'EduSafe Protection' | Out-Null
 }
 sc.exe description $svc 'Allows only approved applications to run. / Разрешава само одобрените програми.' | Out-Null
 sc.exe failure $svc reset= 86400 actions= restart/5000/restart/5000/restart/30000 | Out-Null
@@ -65,11 +65,13 @@ New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Na
     -Value ('"' + (Join-Path $dest 'AppGuardAgent.exe') + '"') -PropertyType String -Force | Out-Null
 
 # 6) Пряк път към панела в менюто "Старт" (само за администратори - панелът изисква повишени права)
-$lnkPath = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\AppGuard Admin.lnk'
+$startMenu = Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'
+Remove-Item (Join-Path $startMenu 'AppGuard Admin.lnk') -ErrorAction SilentlyContinue   # старото име
+$lnkPath = Join-Path $startMenu 'EduSafe Admin.lnk'
 $sh = New-Object -ComObject WScript.Shell
 $lnk = $sh.CreateShortcut($lnkPath)
 $lnk.TargetPath = Join-Path $dest 'AppGuardAdmin.exe'
-$lnk.Description = 'AppGuard Administration'
+$lnk.Description = 'EduSafe Administration'
 $lnk.Save()
 
 # 7) Старт
@@ -100,10 +102,10 @@ if ($LicenseFile) {
 Start-Process (Join-Path $dest 'AppGuardAgent.exe')
 
 Write-Host ''
-Write-Host 'AppGuard е инсталиран.' -ForegroundColor Green
+Write-Host 'EduSafe е инсталиран.' -ForegroundColor Green
 Write-Host "  Програма:  $dest"
 Write-Host "  Данни:     $data"
-Write-Host '  Панел:     Старт -> AppGuard Admin (при първо отваряне задайте парола)'
+Write-Host '  Панел:     Старт -> EduSafe Admin (при първо отваряне задайте парола)'
 if (-not $Enforce) {
     Write-Host ''
     Write-Host 'Защитата е в режим НАБЛЮДЕНИЕ - нищо не се блокира.' -ForegroundColor Yellow

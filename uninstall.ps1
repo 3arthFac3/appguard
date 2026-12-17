@@ -1,4 +1,4 @@
-﻿# AppGuard - премахване (като администратор).
+﻿# EduSafe - премахване (като администратор).
 #   powershell -ExecutionPolicy Bypass -File .\uninstall.ps1 [-RemoveData]
 param([switch]$RemoveData)
 $ErrorActionPreference = 'Continue'
@@ -17,7 +17,7 @@ if (Get-Service AppGuard -ErrorAction SilentlyContinue) {
 }
 Get-Process AppGuardAgent, AppGuardAdmin -ErrorAction SilentlyContinue | Stop-Process -Force
 Remove-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Run' -Name 'AppGuardAgent' -ErrorAction SilentlyContinue
-Remove-Item (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\AppGuard Admin.lnk') -ErrorAction SilentlyContinue
+foreach ($n in 'EduSafe Admin.lnk', 'AppGuard Admin.lnk') { Remove-Item (Join-Path $env:ProgramData "Microsoft\Windows\Start Menu\Programs\$n") -ErrorAction SilentlyContinue }
 Start-Sleep -Seconds 1
 Remove-Item $dest -Recurse -Force -ErrorAction SilentlyContinue
 if ($RemoveData) {
@@ -26,4 +26,4 @@ if ($RemoveData) {
 } else {
     Write-Host "Настройките и дневниците са запазени в $data (използвайте -RemoveData, за да ги изтриете)."
 }
-Write-Host 'AppGuard е премахнат.' -ForegroundColor Green
+Write-Host 'EduSafe е премахнат.' -ForegroundColor Green

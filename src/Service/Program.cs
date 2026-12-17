@@ -61,7 +61,7 @@ namespace AppGuard.Service
 
             Log.Console = true;
             Console.OutputEncoding = System.Text.Encoding.UTF8;
-            Console.WriteLine("AppGuard - конзолен режим. Данни: " + Paths.DataDir);
+            Console.WriteLine("EduSafe - конзолен режим. Данни: " + Paths.DataDir);
             if (audit) Console.WriteLine("Принудителен режим на наблюдение: нищо няма да бъде спирано.");
             if (simulate != null) Console.WriteLine("Симулация: всички потребители са в профил '" + simulate + "'.");
             Console.WriteLine("Натиснете Enter за изход.");

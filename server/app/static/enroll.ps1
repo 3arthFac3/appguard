@@ -1,4 +1,4 @@
-# AppGuard – инсталиране от сървъра (bootstrap).
+# EduSafe – инсталиране от сървъра (bootstrap).
 # НЕ се пуска ръчно – конзолата генерира готовия ред: Клиенти → Инсталиране → „От сървъра (един ред)".
 # Сваля програмата от конзолата, проверява целостта ѝ и извиква install.ps1.
 #
@@ -27,7 +27,7 @@ $tmp = Join-Path $env:TEMP ('appguard-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $tmp | Out-Null
 try {
     $headers = @{ 'X-Enroll-Key' = $Key }
-    Write-Host 'Сваляне на AppGuard от сървъра…'
+    Write-Host 'Сваляне на EduSafe от сървъра…'
     $want = (Invoke-RestMethod -Headers $headers -Uri "$ServerUrl/download/appguard.sha256").Trim().ToLower()
     $zip = Join-Path $tmp 'appguard.zip'
     Invoke-WebRequest -Headers $headers -Uri "$ServerUrl/download/appguard.zip" -OutFile $zip -UseBasicParsing

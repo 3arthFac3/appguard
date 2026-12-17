@@ -541,7 +541,7 @@ namespace AppGuard.Admin
             {
                 using (OpenFileDialog d = new OpenFileDialog())
                 {
-                    d.Filter = "AppGuard (*.lic)|*.lic|*.*|*.*";
+                    d.Filter = "EduSafe (*.lic)|*.lic|*.*|*.*";
                     if (d.ShowDialog(this) == DialogResult.OK) ApplyLicense(File.ReadAllText(d.FileName));
                 }
             };
