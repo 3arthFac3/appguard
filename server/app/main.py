@@ -10,6 +10,7 @@ import base64
 import hashlib
 import json
 import os
+import re
 import time
 from datetime import date as _date, datetime, timedelta, timezone
 
@@ -318,6 +319,43 @@ async def change_password(request: Request, admin=Depends(admin_auth)):
     if len(new) < 10:
         raise HTTPException(400, "password must be at least 10 characters")
     db.ex("UPDATE admins SET password_hash = ? WHERE id = ?", db.hash_password(new), admin)
+    return {"ok": True}
+
+
+# --- администратори на конзолата (всички са с еднакви права)
+_ADMIN_NAME = re.compile(r"^[A-Za-z0-9._-]{3,32}$")
+
+
+@app.get("/api/admin/admins")
+def list_admins(admin=Depends(admin_auth)):
+    rows = db.q("SELECT id, username, created_at FROM admins ORDER BY id")
+    return [dict(r) | {"me": r["id"] == admin} for r in rows]
+
+
+@app.post("/api/admin/admins")
+async def create_admin(request: Request, admin=Depends(admin_auth)):
+    b = await request.json()
+    username = str(b.get("username", "")).strip()
+    password = str(b.get("password", ""))
+    if not _ADMIN_NAME.match(username):
+        raise HTTPException(400, "username: 3-32 latin letters, digits, . _ -")
+    if len(password) < 10:
+        raise HTTPException(400, "password must be at least 10 characters")
+    if db.q1("SELECT 1 FROM admins WHERE username = ?", username):
+        raise HTTPException(409, "username already exists")
+    db.ex("INSERT INTO admins(username, password_hash, created_at) VALUES(?,?,?)",
+          username, db.hash_password(password), db.now())
+    return {"ok": True}
+
+
+@app.delete("/api/admin/admins/{aid}")
+def delete_admin(aid: int, admin=Depends(admin_auth)):
+    if aid == admin:
+        raise HTTPException(400, "you cannot delete your own account")
+    if not db.q1("SELECT 1 FROM admins WHERE id = ?", aid):
+        raise HTTPException(404, "not found")
+    db.ex("DELETE FROM sessions WHERE admin_id = ?", aid)
+    db.ex("DELETE FROM admins WHERE id = ?", aid)
     return {"ok": True}
 
 

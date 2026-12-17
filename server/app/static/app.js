@@ -48,6 +48,7 @@ const T = {
     enroll_hint: "На всеки компютър: AppGuard Admin → Настройки → Онлайн управление: адрес на сървъра + ключа на клиента + група.",
     server_url: "Адрес на сървъра", events_title: "Събития", only_blocked: "Само блокираните",
     change_pw: "Смяна на паролата", old_pw: "Текуща парола", new_pw: "Нова парола (поне 10 символа)",
+    adm_title: "Администратори", adm_hint: "Всички администратори имат пълен достъп до конзолата. Всеки влиза със собствено име и парола.", adm_new: "Нов администратор", adm_username: "Потребител (латиница, цифри, . _ -)", adm_added: "Администраторът е добавен", adm_you: "(вие)", adm_confirm_del: "Да изтрия ли администратора %s? Той ще бъде изхвърлен от конзолата веднага.",
     move_group: "Премести в група", unsaved: "Има незапазени промени", group_message: "Съобщение до групата",
     no_snapshot: "Няма компютри с изпратени настройки в този клиент.", choose_device: "Изберете компютър:",
     devices_in_group: "Компютри в групата",
@@ -143,6 +144,7 @@ const T = {
     enroll_hint: "On each computer: AppGuard Admin → Settings → Online management: server URL + client key + group.",
     server_url: "Server URL", events_title: "Events", only_blocked: "Blocked only",
     change_pw: "Change password", old_pw: "Current password", new_pw: "New password (at least 10 characters)",
+    adm_title: "Administrators", adm_hint: "Every administrator has full access to the console. Each signs in with their own username and password.", adm_new: "New administrator", adm_username: "Username (latin letters, digits, . _ -)", adm_added: "Administrator added", adm_you: "(you)", adm_confirm_del: "Delete administrator %s? They are signed out of the console at once.",
     move_group: "Move to group", unsaved: "There are unsaved changes", group_message: "Message to group",
     no_snapshot: "No computer of this client has sent its settings yet.", choose_device: "Choose a computer:",
     devices_in_group: "Computers in the group",
@@ -960,10 +962,37 @@ function policyEditor(gid, revision) {
 }
 
 // ------------------------------------------------------------------ настройки
-function viewSettings() {
+async function viewSettings() {
+  const admins = await api("GET", "/api/admin/admins");
   const o = h("input", { type: "password", autocomplete: "current-password" });
   const n = h("input", { type: "password", autocomplete: "new-password" });
-  layout("settings", [h("h1", {}, t("nav_settings")), h("div", { class: "panel", style: "max-width:420px" },
+  const au = h("input", { type: "text", autocomplete: "off", placeholder: "ivan.petrov" });
+  const ap = h("input", { type: "password", autocomplete: "new-password" });
+  const addAdmin = async () => {
+    try {
+      await api("POST", "/api/admin/admins", { username: au.value.trim(), password: ap.value });
+      toast(t("adm_added")); route();
+    } catch (e) {}
+  };
+  const adminsPanel = h("div", { class: "panel", style: "max-width:640px" },
+    h("h3", { style: "margin-top:0" }, t("adm_title")),
+    h("p", { class: "muted small" }, t("adm_hint")),
+    h("div", { class: "table-wrap" }, h("table", {},
+      h("thead", {}, h("tr", {}, h("th", {}, t("username")), h("th", {}, t("t_created")), h("th", {}))),
+      h("tbody", {}, admins.map((a) => h("tr", {},
+        h("td", {}, h("span", { class: "key" }, a.username), a.me ? h("span", { class: "tag" }, " " + t("adm_you")) : null),
+        h("td", { class: "muted small" }, ago(a.created_at)),
+        h("td", {}, a.me ? null : h("div", { class: "row", style: "justify-content:flex-end" },
+          h("button", { class: "small danger", onclick: async () => {
+            if (await confirmDlg(t("adm_confirm_del").replace("%s", a.username), { danger: true, ok: t("delete") })) {
+              await api("DELETE", "/api/admin/admins/" + a.id); route();
+            } } }, t("delete"))))))))),
+    h("h3", {}, t("adm_new")),
+    h("div", { class: "grid2" },
+      h("label", { class: "f" }, h("span", {}, t("adm_username")), au),
+      h("label", { class: "f" }, h("span", {}, t("new_pw")), ap)),
+    h("div", { class: "row end" }, h("button", { class: "primary", onclick: addAdmin }, t("add"))));
+  layout("settings", [h("h1", {}, t("nav_settings")), adminsPanel, h("div", { class: "panel", style: "max-width:420px" },
     h("h3", { style: "margin-top:0" }, t("change_pw")),
     h("label", { class: "f" }, h("span", {}, t("old_pw")), o),
     h("label", { class: "f" }, h("span", {}, t("new_pw")), n),
