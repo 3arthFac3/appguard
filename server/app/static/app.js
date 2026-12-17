@@ -23,7 +23,7 @@ const T = {
     wf_presets: "Добави готов списък:", p_social: "Социални мрежи", p_video: "Видео", p_games: "Игри", p_chat: "Чат", p_adult: "Сайтове за възрастни",
     wf_hint: "Работи в Microsoft Edge, Google Chrome и Brave. Не разрешавайте други браузъри (напр. Firefox, Opera) в правилата на профила – иначе филтърът може да се заобиколи.",
     notif_on: "Известия на работния плот", notif_ok: "Известията са включени", new_alert: "Нов сигнал",
-    nav_devices: "Компютри", nav_groups: "Групи и политики", nav_clients: "Училища", nav_events: "Събития", nav_settings: "Настройки",
+    nav_devices: "Компютри", nav_groups: "Групи и политики", nav_clients: "Училища", nav_events: "Събития", nav_settings: "Настройки", nav_help: "Помощ",
     set_lic_hint: "Лицензите на всички училища.", set_ev_hint: "Пълен дневник на събитията и алармите.", open_link: "Отвори →",
     c_clients: "Клиенти", c_devices: "Компютри", c_online: "Онлайн", c_enforcing: "С блокиране", c_blocked: "Блокирания (24 ч.)",
     all_clients: "Всички училища", computer: "Компютър", client: "Училище", group: "Зала", mode: "Режим", policy: "Политика",
@@ -126,7 +126,7 @@ const T = {
     wf_presets: "Add a ready-made list:", p_social: "Social media", p_video: "Video", p_games: "Games", p_chat: "Chat", p_adult: "Adult sites",
     wf_hint: "Works in Microsoft Edge, Google Chrome and Brave. Do not allow other browsers (e.g. Firefox, Opera) in the profile rules, or the filter can be bypassed.",
     notif_on: "Desktop notifications", notif_ok: "Notifications are on", new_alert: "New alert",
-    nav_devices: "Computers", nav_groups: "Groups & policies", nav_clients: "Schools", nav_events: "Events", nav_settings: "Settings",
+    nav_devices: "Computers", nav_groups: "Groups & policies", nav_clients: "Schools", nav_events: "Events", nav_settings: "Settings", nav_help: "Help",
     set_lic_hint: "Licences across all schools.", set_ev_hint: "Full log of events and alerts.", open_link: "Open →",
     c_clients: "Clients", c_devices: "Computers", c_online: "Online", c_enforcing: "Enforcing", c_blocked: "Blocked (24 h)",
     all_clients: "All schools", computer: "Computer", client: "School", group: "Room", mode: "Mode", policy: "Policy",
@@ -248,6 +248,7 @@ const NAV_ICONS = {
   licenses: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l2 2M14 9l2 2"/>',
   alerts:   '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>',
   events:   '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  help:     '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2 2M17.1 17.1l2 2M19.1 4.9l-2 2M6.9 17.1l-2 2"/>',
   teachers: '<path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0-1-5.8M21 20a6 6 0 0 0-5-5.9"/>',
 };
@@ -609,7 +610,7 @@ function lockTag(d) { return d.locked ? h("span", { class: "tag bad" }, "🔒 " 
 
 // ------------------------------------------------------------------ рамка
 function layout(active, content) {
-  const nav = [["clients", "nav_clients"], ["devices", "nav_devices"], ["alerts", "nav_alerts"], ["settings", "nav_settings"]];
+  const nav = [["clients", "nav_clients"], ["devices", "nav_devices"], ["alerts", "nav_alerts"], ["settings", "nav_settings"], ["help", "nav_help"]];
   const links = () => nav.map(([id, k]) => h("a", { href: "#/" + id, class: active === id ? "active" : "", onclick: closeMenu }, svgEl("nav-ic", NAV_ICONS[id] || ""), t(k),
     id === "alerts" ? h("span", { class: "badge alert-badge" + (alerts.unseen ? "" : " hidden") }, String(alerts.unseen)) : null));
   const toggleLang = () => { lang = lang === "bg" ? "en" : "bg"; localStorage.setItem("ag_lang", lang); closeMenu(); route(); };
@@ -1298,6 +1299,7 @@ async function route() {
     else if (page === "events") await viewEvents(params);
     else if (page === "alerts") await viewAlerts();
     else if (page === "settings") viewSettings();
+    else if (page === "help") await viewHelp();
     else await viewDevices(params);
   } catch (e) { if (e.message !== "401") console.error(e); }
 }
