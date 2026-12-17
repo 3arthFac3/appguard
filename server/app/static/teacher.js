@@ -243,12 +243,24 @@ async function viewClass() {
   const devices = await api("GET", "/api/teacher/devices");
   const online = devices.filter((d) => d.online).length;
 
-  const toolbar = h("div", { class: "toolbar" },
-    h("button", { class: "primary", onclick: async () => {
+  const hr = new Date().getHours();
+  const greet = (lang === "bg" ? (hr < 11 ? "Добро утро" : hr < 18 ? "Добър ден" : "Добър вечер") : (hr < 11 ? "Good morning" : hr < 18 ? "Good afternoon" : "Good evening"))
+    + (me.name ? ", " + me.name : "");
+  const allLocked = online > 0 && devices.filter((d) => d.online).every((d) => d.locked);
+  const hero = h("section", { class: "t-hero" },
+    h("span", { class: "t-greet" }, greet),
+    h("h1", {}, me.classroom || t("no_classroom")),
+    h("span", { class: "t-sub" }, t("online_n").replace("%d", online).replace("%d", devices.length)));
+  const toolbar = h("div", { class: "t-actions" },
+    allLocked ? h("button", { class: "t-big t-unlock", onclick: async () => {
+      await classCommand("unlock"); setTimeout(route, 400);
+    } }, "🔓 " + t("unlock_all")) : null,
+    allLocked ? null : h("button", { class: "t-big primary", disabled: !devices.length, onclick: async () => {
       if (!(await confirmDlg(t("confirm_lock_class")))) return;
       const txt = await promptDlg(t("lock_prompt"), ""); if (txt === null) return;
       await classCommand("lock", txt || undefined);
     } }, "🔒 " + t("lock_class")),
+    h("div", { class: "t-row" },
     h("button", { onclick: async () => {
       const txt = await promptDlg(t("msg_class_prompt"), ""); if (!txt) return;
       await classCommand("message", txt);
@@ -257,13 +269,13 @@ async function viewClass() {
       if (!(await confirmDlg(t("confirm_unlock_all")))) return;
       await classCommand("unlock");
       setTimeout(route, 400);
-    } }, "🔓 " + t("unlock_all")));
+    } }, "🔓 " + t("unlock_all"))));
 
   const grid = devices.length
     ? h("div", { class: "scards" }, devices.map((d) => deviceCard(d)))
     : h("div", { class: "empty" }, me.classroom ? t("no_devices") : t("no_classroom"));
 
-  $app().replaceChildren(header(me, online, devices.length), h("main", {}, toolbar, grid));
+  $app().replaceChildren(header(me, online, devices.length), h("main", { class: "t-main" }, hero, toolbar, grid));
 
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(() => { if (TOKEN() && !document.querySelector(".overlay")) route(); }, 10000);

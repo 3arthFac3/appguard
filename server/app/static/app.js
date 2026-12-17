@@ -23,7 +23,7 @@ const T = {
     wf_presets: "Добави готов списък:", p_social: "Социални мрежи", p_video: "Видео", p_games: "Игри", p_chat: "Чат", p_adult: "Сайтове за възрастни",
     wf_hint: "Работи в Microsoft Edge, Google Chrome и Brave. Не разрешавайте други браузъри (напр. Firefox, Opera) в правилата на профила – иначе филтърът може да се заобиколи.",
     notif_on: "Известия на работния плот", notif_ok: "Известията са включени", new_alert: "Нов сигнал",
-    nav_devices: "Компютри", nav_groups: "Групи и политики", nav_clients: "Училища", nav_events: "Събития", nav_settings: "Настройки", nav_help: "Помощ",
+    nav_devices: "Компютри", nav_groups: "Групи и политики", nav_clients: "Училища", nav_events: "Събития", nav_settings: "Настройки", nav_help: "Помощ", nav_dashboard: "Табло", role_admin: "Администратор",
     set_lic_hint: "Лицензите на всички училища.", set_ev_hint: "Пълен дневник на събитията и алармите.", open_link: "Отвори →",
     c_clients: "Клиенти", c_devices: "Компютри", c_online: "Онлайн", c_enforcing: "С блокиране", c_blocked: "Блокирания (24 ч.)",
     all_clients: "Всички училища", computer: "Компютър", client: "Училище", group: "Зала", mode: "Режим", policy: "Политика",
@@ -126,7 +126,7 @@ const T = {
     wf_presets: "Add a ready-made list:", p_social: "Social media", p_video: "Video", p_games: "Games", p_chat: "Chat", p_adult: "Adult sites",
     wf_hint: "Works in Microsoft Edge, Google Chrome and Brave. Do not allow other browsers (e.g. Firefox, Opera) in the profile rules, or the filter can be bypassed.",
     notif_on: "Desktop notifications", notif_ok: "Notifications are on", new_alert: "New alert",
-    nav_devices: "Computers", nav_groups: "Groups & policies", nav_clients: "Schools", nav_events: "Events", nav_settings: "Settings", nav_help: "Help",
+    nav_devices: "Computers", nav_groups: "Groups & policies", nav_clients: "Schools", nav_events: "Events", nav_settings: "Settings", nav_help: "Help", nav_dashboard: "Dashboard", role_admin: "Administrator",
     set_lic_hint: "Licences across all schools.", set_ev_hint: "Full log of events and alerts.", open_link: "Open →",
     c_clients: "Clients", c_devices: "Computers", c_online: "Online", c_enforcing: "Enforcing", c_blocked: "Blocked (24 h)",
     all_clients: "All schools", computer: "Computer", client: "School", group: "Room", mode: "Mode", policy: "Policy",
@@ -242,6 +242,8 @@ function svgEl(cls, paths) {
   return s;
 }
 const NAV_ICONS = {
+  dashboard: '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+  teachers: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 11.5a3 3 0 1 0 0-6M18 14.8c1.8.7 3 2.5 3.5 5.2"/>',
   devices:  '<rect x="3" y="4" width="18" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/>',
   groups:   '<path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/>',
   clients:  '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M9 13h.01M9 17h.01M15 9h.01M15 13h.01M15 17h.01"/>',
@@ -610,40 +612,41 @@ function lockTag(d) { return d.locked ? h("span", { class: "tag bad" }, "🔒 " 
 
 // ------------------------------------------------------------------ рамка
 function layout(active, content) {
-  const nav = [["clients", "nav_clients"], ["devices", "nav_devices"], ["alerts", "nav_alerts"], ["settings", "nav_settings"], ["help", "nav_help"]];
-  const links = () => nav.map(([id, k]) => h("a", { href: "#/" + id, class: active === id ? "active" : "", onclick: closeMenu }, svgEl("nav-ic", NAV_ICONS[id] || ""), t(k),
+  const nav = [["dashboard", "nav_dashboard"], ["clients", "nav_clients"], ["devices", "nav_devices"], ["alerts", "nav_alerts"],
+    ["teachers", "nav_teachers"], ["licenses", "nav_licenses"], ["settings", "nav_settings"], ["help", "nav_help"]];
+  const links = () => nav.map(([id, k]) => h("a", { href: "#/" + id, class: active === id ? "active" : "", "aria-current": active === id ? "page" : null, onclick: closeMenu },
+    svgEl("nav-ic", NAV_ICONS[id] || ""), h("span", {}, t(k)),
     id === "alerts" ? h("span", { class: "badge alert-badge" + (alerts.unseen ? "" : " hidden") }, String(alerts.unseen)) : null));
   const toggleLang = () => { lang = lang === "bg" ? "en" : "bg"; localStorage.setItem("ag_lang", lang); closeMenu(); route(); };
   const logout = async () => { closeMenu(); try { await api("POST", "/api/admin/logout"); } catch (e) {} localStorage.removeItem("ag_token"); route(); };
+  const brand = () => h("a", { class: "brand", href: "#/dashboard" }, h("img", { class: "brand-mark", src: "/static/logo-mark.png", alt: "" }), h("span", { class: "brand-word" }, "Edu", h("b", {}, "Safe")));
+  const user = localStorage.getItem("ag_user") || "admin";
   const burger = h("button", { class: "burger", type: "button", "aria-label": t("menu"), "aria-expanded": "false",
     onclick: () => (document.body.classList.contains("menu-open") ? closeMenu() : openMenu()) }, h("span", {}), h("span", {}), h("span", {}));
-  const drawer = h("aside", { class: "drawer", "aria-label": t("menu") },
-    h("div", { class: "drawer-head" },
-      h("div", { class: "logo" }, h("img", { class: "brand-mark", src: "/static/logo-mark.png", alt: "" }), h("span", { class: "brand-word" }, "Edu", h("b", {}, "Safe"))),
-      h("button", { class: "drawer-x", type: "button", "aria-label": t("close"), onclick: closeMenu }, "✕")),
-    h("nav", {}, links()),
-    h("div", { class: "drawer-foot" },
-      h("button", { type: "button", onclick: toggleLang }, lang === "bg" ? "English" : "Български"),
-      h("button", { type: "button", class: "danger", onclick: logout }, t("logout")),
-      h("small", { class: "ver muted" }, VERSION)));
+  const side = h("aside", { class: "side", "aria-label": t("menu") },
+    h("div", { class: "side-head" }, brand(), h("button", { class: "side-x", type: "button", "aria-label": t("close"), onclick: closeMenu }, "✕")),
+    h("nav", { class: "side-nav" }, links()),
+    h("div", { class: "side-foot" },
+      h("div", { class: "side-user" }, h("span", { class: "avatar" }, user.slice(0, 1).toUpperCase()),
+        h("span", { class: "side-user-txt" }, h("b", {}, user), h("span", {}, t("role_admin")))),
+      h("div", { class: "side-btns" },
+        h("button", { type: "button", class: "small", onclick: toggleLang }, lang === "bg" ? "English" : "Български"),
+        h("button", { type: "button", class: "small", onclick: logout }, t("logout"))),
+      h("small", { class: "ver" }, VERSION)));
   document.body.classList.remove("menu-open");
   $app().replaceChildren(
-    h("header", {},
-      h("div", { class: "logo" }, h("img", { class: "brand-mark", src: "/static/logo-mark.png", alt: "" }), h("span", { class: "brand-word" }, "Edu", h("b", {}, "Safe")), h("small", { class: "ver" }, VERSION)),
-      h("nav", { class: "top-nav" }, links()),
-      h("div", { class: "right" },
-        h("button", { class: "small", onclick: toggleLang }, lang === "bg" ? "EN" : "BG"),
-        h("button", { class: "small", onclick: logout }, t("logout"))),
-      burger),
-    h("div", { class: "scrim", onclick: closeMenu }),
-    drawer,
-    h("main", {}, content));
+    h("div", { class: "shell" },
+      side,
+      h("div", { class: "shell-main" },
+        h("div", { class: "mob-top" }, brand(), burger),
+        h("main", {}, content))),
+    h("div", { class: "scrim", onclick: closeMenu }));
 }
 
 function openMenu() {
   document.body.classList.add("menu-open");
   document.querySelector(".burger")?.setAttribute("aria-expanded", "true");
-  document.querySelector(".drawer nav a.active, .drawer nav a")?.focus();
+  document.querySelector(".side-nav a.active, .side-nav a")?.focus();
 }
 function closeMenu() {
   document.body.classList.remove("menu-open");
@@ -665,7 +668,8 @@ function viewLogin() {
     try {
       const r = await api("POST", "/api/admin/login", { username: u.value.trim(), password: p.value });
       localStorage.setItem("ag_token", r.token);
-      location.hash = "#/clients"; route(); alerts.last = 0; pollAlerts();
+      localStorage.setItem("ag_user", u.value.trim());
+      location.hash = "#/dashboard"; route(); alerts.last = 0; pollAlerts();
     } catch (err) { p.select(); }
     finally { btn.disabled = false; btn.classList.remove("busy"); }
   };
@@ -1282,7 +1286,7 @@ function teacherDialog(te, groups) {
 async function route() {
   document.documentElement.lang = lang;
   if (!localStorage.getItem("ag_token")) return viewLogin();
-  const hash = location.hash.replace(/^#\/?/, "") || "clients";
+  const hash = location.hash.replace(/^#\/?/, "") || "dashboard";
   const [path, query] = hash.split("?");
   const params = new URLSearchParams(query || "");
   const [page, arg] = path.split("/");
@@ -1292,6 +1296,8 @@ async function route() {
     if (page === "device") await viewDevice(decodeURIComponent(arg));
     else if (page === "groups") await viewGroups();
     else if (page === "group") await viewGroup(arg);
+    else if (page === "dashboard") await viewDashboard();
+    else if (page === "room") await viewRoom(arg);
     else if (page === "clients") await viewClients();
     else if (page === "client") await viewClient(arg);
     else if (page === "teachers") await viewTeachers();
@@ -1304,7 +1310,7 @@ async function route() {
   } catch (e) { if (e.message !== "401") console.error(e); }
 }
 window.addEventListener("hashchange", route);
-setInterval(() => { const pg = (location.hash.replace(/^#\/?/, "") || "clients").split(/[/?]/)[0];
-  if (localStorage.getItem("ag_token") && (pg === "devices" || pg === "device") && !document.querySelector("input:focus, input.sel:checked")) route(); }, 15000);
+setInterval(() => { const pg = (location.hash.replace(/^#\/?/, "") || "dashboard").split(/[/?]/)[0];
+  if (localStorage.getItem("ag_token") && (pg === "devices" || pg === "device" || pg === "dashboard" || pg === "room") && !document.querySelector("input:focus, input.sel:checked")) route(); }, 15000);
 route();
 pollAlerts();
