@@ -1,4 +1,5 @@
 // AppGuard - учителски изглед (само своя кабинет). Без външни библиотеки.
+// © NV Technology LTD & TSN
 "use strict";
 
 const T = {
