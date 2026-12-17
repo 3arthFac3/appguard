@@ -10,6 +10,8 @@
   Издаване на лиценз:
       .\AppGuard-License.ps1 -Customer "СУ Христо Ботев" -MaxDevices 30 -Expires 2027-12-31
       .\AppGuard-License.ps1 -Customer "Фирма ООД" -MaxDevices 5            # безсрочен
+      .\AppGuard-License.ps1 -Customer "СУ Васил Левски" -MaxDevices 30 -Server appguard.vision-grid.eu
+  -Server обвързва лиценза с конзолата: важи само там и на компютрите, свързани с нея.
   Резултатът е файл .lic в папката licenses\ при тайния ключ и текст за поставяне в конзолата.
 
   Проверка на лиценз:
@@ -23,6 +25,7 @@ param(
     [Parameter(ParameterSetName = 'Issue')] [int] $MaxDevices = 0,
     [Parameter(ParameterSetName = 'Issue')] [string] $Expires = '',
     [Parameter(ParameterSetName = 'Issue')] [string] $Id = '',
+    [Parameter(ParameterSetName = 'Issue')] [string] $Server = '',
     [Parameter(ParameterSetName = 'Show', Mandatory)] [string] $Show,
     [string] $KeyDir = (Join-Path $env:USERPROFILE 'AppGuard-keys')
 )
@@ -108,7 +111,7 @@ if (-not $Id) {
     $Id = 'AGP-{0}-{1:D4}' -f $year, $n
 }
 
-$payload = [ordered]@{ Id = $Id; Customer = $Customer.Trim(); MaxDevices = $MaxDevices; Issued = (Get-Date -Format 'yyyy-MM-dd'); Expires = $Expires }
+$payload = [ordered]@{ Id = $Id; Customer = $Customer.Trim(); MaxDevices = $MaxDevices; Issued = (Get-Date -Format 'yyyy-MM-dd'); Expires = $Expires; Server = $Server.Trim().ToLower() }
 $json = $payload | ConvertTo-Json -Compress
 $body = 'AGL1.' + (ConvertTo-B64Url ([Text.Encoding]::UTF8.GetBytes($json)))
 $rsa = New-Object System.Security.Cryptography.RSACryptoServiceProvider

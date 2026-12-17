@@ -17,6 +17,7 @@ namespace AppGuard.Core
         [DataMember] public int MaxDevices;     // 0 = без ограничение
         [DataMember] public string Issued;      // yyyy-MM-dd
         [DataMember] public string Expires;     // yyyy-MM-dd; празно = безсрочен
+        [DataMember] public string Server;      // хост на конзолата, за която е издаден; празно = без обвързване (стари лицензи)
     }
 
     public enum LicenseStatus
@@ -100,6 +101,27 @@ namespace AppGuard.Core
             }
         }
 
+        // Обвързване със сървъра: лиценз с поле Server важи само ако компютърът е свързан с тази конзола.
+        public static string CheckServer(LicenseInfo info, string host)
+        {
+            if (info == null || string.IsNullOrEmpty(info.Server)) return null;
+            if (!string.IsNullOrEmpty(host) && string.Equals(info.Server.Trim(), host, StringComparison.OrdinalIgnoreCase)) return null;
+            return "server " + info.Server;
+        }
+
+        // Хостът на конзолата от настройките на компютъра (null, ако не е включено онлайн управление)
+        public static string ConfiguredServerHost()
+        {
+            try
+            {
+                Policy p = PolicyStore.Load();
+                if (p == null || p.Server == null || !p.Server.Enabled || string.IsNullOrEmpty(p.Server.Url)) return null;
+                Uri u;
+                return Uri.TryCreate(p.Server.Url.Trim(), UriKind.Absolute, out u) ? u.Host : null;
+            }
+            catch { return null; }
+        }
+
         public static string Normalize(string text)
         {
             if (text == null) return null;
@@ -121,6 +143,15 @@ namespace AppGuard.Core
                 {
                     st.Error = err;
                     // Подправен лиценз не дава повече от пробния период
+                    EvaluateTrial(st, trialStart, today);
+                    if (!st.Allowed) st.Status = LicenseStatus.Invalid;
+                    return st;
+                }
+                string bindErr = CheckServer(info, ConfiguredServerHost());
+                if (bindErr != null)
+                {
+                    // Лиценз за друга конзола се третира като невалиден
+                    st.Error = bindErr;
                     EvaluateTrial(st, trialStart, today);
                     if (!st.Allowed) st.Status = LicenseStatus.Invalid;
                     return st;
@@ -164,6 +195,8 @@ namespace AppGuard.Core
         {
             LicenseInfo info = Verify(text, out error);
             if (info == null) return null;
+            error = CheckServer(info, ConfiguredServerHost());
+            if (error != null) return null;
             Directory.CreateDirectory(Paths.DataDir);
             File.WriteAllText(LicenseFile, Normalize(text), new UTF8Encoding(false));
             return info;

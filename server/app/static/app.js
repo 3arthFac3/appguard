@@ -74,6 +74,7 @@ const T = {
     lic_nokey: "Тайният ключ не е на сървъра – така е най-сигурно. Издавайте лиценз от Училища → „Лиценз…“: изберете файла с ключа от вашия компютър и браузърът подписва лиценза.",
     lic_paste_title: "Постави лиценз, издаден другаде", nav_licenses: "Лицензи", lic_download: "Изтегли .lic", lic_replaced: "заменен с по-нов",
     lic_sign_issue: "Подпиши и издай", lic_keyfile: "Таен ключ (appguard-license-private.xml от вашия компютър)", lic_key_local: "Ключът се използва само от браузъра на този компютър и не се изпраща към сървъра. Изберете го наново при всяко издаване.", lic_need_key: "Изберете файла с тайния ключ.", lic_bad_key: "Файлът не е валиден таен ключ на AppGuard.", lic_need_https: "Подписването работи само през защитена връзка (https).", lic_need_date: "Изберете дата или „Безсрочен“.",
+    lic_server: "само за",
     lic_soon: "изтича след %d дни", lic_valid: "валиден", lic_issued_on: "Издаден", lic_state: "Състояние", lic_by: "Издал",
     lic_empty: "Още няма издадени лицензи от конзолата.", lic_howto: "Лиценз се издава от Клиенти → „Лиценз…“ при съответния клиент. Тук е регистърът на всички издадени лицензи.",
     acc_btn: "Акаунти", acc_title: "Акаунти в Windows", acc_none: "не са зададени", acc_generate: "Генерирай",
@@ -175,6 +176,7 @@ const T = {
     lic_nokey: "The private key is not on the server – that is the safest way. Issue licences from Schools → “Licence…”: choose the key file from your computer and the browser signs the licence.",
     lic_paste_title: "Paste a licence issued elsewhere", nav_licenses: "Licences", lic_download: "Download .lic", lic_replaced: "replaced by a newer one",
     lic_sign_issue: "Sign and issue", lic_keyfile: "Private key (appguard-license-private.xml from your computer)", lic_key_local: "The key is used only by this computer's browser and is never sent to the server. Pick it again for every licence.", lic_need_key: "Choose the private key file.", lic_bad_key: "This file is not a valid AppGuard private key.", lic_need_https: "Signing works only over a secure connection (https).", lic_need_date: "Choose a date or “Unlimited”.",
+    lic_server: "only for",
     lic_soon: "expires in %d days", lic_valid: "valid", lic_issued_on: "Issued", lic_state: "Status", lic_by: "Issued by",
     lic_empty: "No licences issued from the console yet.", lic_howto: "Issue a licence from Clients → “Licence…” for that client. This is the register of all issued licences.",
     acc_btn: "Accounts", acc_title: "Windows accounts", acc_none: "not set", acc_generate: "Generate",
@@ -338,7 +340,7 @@ function licText(l) {
   const exp = l.Expires ? t("lic_until") + " " + l.Expires : t("lic_forever");
   const st = l.status === "Expired" ? h("span", { class: "tag bad" }, t("lic_expired")) : l.status === "Grace" ? h("span", { class: "tag warn" }, t("lic_grace")) : null;
   return h("span", {}, h("b", {}, l.Id), " · " + exp + " · " + (l.MaxDevices ? l.MaxDevices + " " + t("lic_devices") : "∞") + " ", st,
-    h("div", { class: "muted small" }, l.Customer));
+    h("div", { class: "muted small" }, l.Customer + (l.Server ? " · " + t("lic_server") + " " + l.Server : "")));
 }
 // Подписване на лиценз в браузъра с тайния ключ от компютъра на администратора.
 // Ключът се чете само тук (в паметта на страницата) и никога не се изпраща към сървъра.
@@ -394,7 +396,7 @@ async function licenseDialog(c) {
             let key;
             try { key = await importLicenseKey(keyIn.files[0]); } catch (e) { toast(t("lic_bad_key"), true); return; }
             const payload = { Id: meta.next_id, Customer: cust.value.trim() || c.name, MaxDevices: Math.max(0, parseInt(maxd.value || "0", 10) || 0),
-              Issued: new Date().toLocaleDateString("sv-SE"), Expires: noexp.checked ? "" : exp.value };
+              Issued: new Date().toLocaleDateString("sv-SE"), Expires: noexp.checked ? "" : exp.value, Server: location.hostname.toLowerCase() };
             const text = await signLicense(key, payload);
             keyIn.value = "";
             try {

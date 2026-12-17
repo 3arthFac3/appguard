@@ -64,7 +64,7 @@ function Invoke-Api([string] $method, [string] $path, $body) {
     if ($raw) { $raw | ConvertFrom-Json | ForEach-Object { $_ } }
 }
 
-function New-License([string] $customer, [int] $maxDevices, [string] $expires) {
+function New-License([string] $customer, [int] $maxDevices, [string] $expires, [string] $serverHost) {
     $licDir = Join-Path $KeyDir 'licenses'
     New-Item -ItemType Directory -Force $licDir | Out-Null
     $ledger = Join-Path $KeyDir 'issued.csv'
@@ -72,7 +72,7 @@ function New-License([string] $customer, [int] $maxDevices, [string] $expires) {
     $n = 1
     if (Test-Path $ledger) { $n = @(Import-Csv $ledger | Where-Object { $_.Id -like "AGP-$year-*" }).Count + 1 }
     $id = 'AGP-{0}-{1:D4}' -f $year, $n
-    $payload = [ordered]@{ Id = $id; Customer = $customer.Trim(); MaxDevices = $maxDevices; Issued = (Get-Date -Format 'yyyy-MM-dd'); Expires = $expires }
+    $payload = [ordered]@{ Id = $id; Customer = $customer.Trim(); MaxDevices = $maxDevices; Issued = (Get-Date -Format 'yyyy-MM-dd'); Expires = $expires; Server = $serverHost.ToLower() }
     $body = 'AGL1.' + (ConvertTo-B64Url ([Text.Encoding]::UTF8.GetBytes(($payload | ConvertTo-Json -Compress))))
     $rsa = New-Object System.Security.Cryptography.RSACryptoServiceProvider
     $rsa.PersistKeyInCsp = $false
@@ -189,7 +189,7 @@ $btnIssue.Add_Click({
     $lic = $null
     try {
         $form.Cursor = 'WaitCursor'
-        $lic = New-License $sel.Name $max $expires
+        $lic = New-License $sel.Name $max $expires ([Uri]$script:server).Host
         $r = Invoke-Api 'PUT' "/api/admin/clients/$($sel.Id)/license" @{ License = $lic.Text }
         $script:schools = @(Invoke-Api 'GET' '/api/admin/clients'); Show-Current
         Set-Status "Готово: $($lic.Id) е инсталиран в «$($sel.Name)». Компютрите го получават до минута.`r`nФайл: $($lic.File)"

@@ -522,7 +522,7 @@ async def issue_client_license(cid: int, request: Request, admin=Depends(admin_a
         except ValueError:
             raise HTTPException(400, "Expires must be YYYY-MM-DD")
     payload = {"Id": _next_license_id(), "Customer": customer, "MaxDevices": max_devices,
-               "Issued": _date.today().isoformat(), "Expires": expires}
+               "Issued": _date.today().isoformat(), "Expires": expires, "Server": _console_host(request)}
     text = lic.sign(payload)
     db.ex("""INSERT INTO licenses(id, client_id, customer, max_devices, issued, expires, license_text, issued_by, created_at)
              VALUES(?,?,?,?,?,?,?,?,?)""", payload["Id"], cid, customer, max_devices, payload["Issued"], expires or None,
@@ -544,6 +544,7 @@ async def install_signed_license(cid: int, request: Request, admin=Depends(admin
         info = lic.verify(text or "")
     except ValueError as e:
         raise HTTPException(400, "invalid license: " + str(e))
+    _check_license_server(info, request)
     if db.q1("SELECT 1 FROM licenses WHERE id = ?", info["Id"]):
         raise HTTPException(409, "license id already used")
     by = (db.q1("SELECT username FROM admins WHERE id = ?", admin) or {"username": None})["username"]
@@ -565,6 +566,17 @@ def download_license(lid: str, admin=Depends(admin_auth)):
                     headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
+def _console_host(request: Request) -> str:
+    return (request.url.hostname or "").lower()
+
+
+def _check_license_server(info: dict, request: Request):
+    """Лиценз, обвързан с друга конзола (поле Server), не се приема."""
+    bound = str(info.get("Server") or "").strip().lower()
+    if bound and bound != _console_host(request):
+        raise HTTPException(400, f"license is bound to another server: {bound}")
+
+
 @app.put("/api/admin/clients/{cid}/license")
 async def set_client_license(cid: int, request: Request, admin=Depends(admin_auth)):
     if not db.q1("SELECT 1 FROM clients WHERE id = ?", cid):
@@ -575,9 +587,10 @@ async def set_client_license(cid: int, request: Request, admin=Depends(admin_aut
         db.ex("UPDATE clients SET license_text = NULL WHERE id = ?", cid)
         return {"license": None}
     try:
-        lic.verify(text)
+        info = lic.verify(text)
     except ValueError as e:
         raise HTTPException(400, "invalid license: " + str(e))
+    _check_license_server(info, request)
     db.ex("UPDATE clients SET license_text = ? WHERE id = ?", text, cid)
     # Компютрите получават лиценза при следващия heartbeat (до минута)
     return {"license": lic.describe(text)}
