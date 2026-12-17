@@ -143,8 +143,17 @@ function ago(iso) {
 
 // ------------------------------------------------------------------ вход
 function viewLogin() {
-  const u = h("input", { type: "text", autocomplete: "username" });
-  const p = h("input", { type: "password", autocomplete: "current-password" });
+  // Конзолата и страницата за учители са на един адрес, затова браузърът би попълнил
+  // запазения администраторски акаунт. Полетата са readonly до фокус - тогава
+  // автоматичното попълване не ги пипа - и се чистят, ако все пак е сложено нещо.
+  const guard = (el) => {
+    el.readOnly = true;
+    el.addEventListener("focus", () => { el.readOnly = false; }, { once: true });
+    setTimeout(() => { if (el.readOnly) el.value = ""; }, 300);
+    return el;
+  };
+  const u = guard(h("input", { type: "text", name: "ag-teacher-user", autocomplete: "off", autocapitalize: "none", spellcheck: "false" }));
+  const p = guard(h("input", { type: "password", name: "ag-teacher-pass", autocomplete: "new-password" }));
   const submit = async (e) => {
     e.preventDefault();
     try {
@@ -158,7 +167,6 @@ function viewLogin() {
     h("label", { class: "f" }, h("span", {}, t("username")), u),
     h("label", { class: "f" }, h("span", {}, t("password")), p),
     h("div", { class: "row end" }, h("button", { class: "primary", type: "submit" }, t("signin"))))));
-  u.focus();
 }
 
 // ------------------------------------------------------------------ рамка
