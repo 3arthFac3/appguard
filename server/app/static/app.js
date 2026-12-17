@@ -5,6 +5,9 @@
 const T = {
   bg: {
     login: "Вход", username: "Потребител", password: "Парола", signin: "Влез", logout: "Изход",
+    al_title: "Вход в конзолата", al_lead: "Влезте с администраторския си акаунт.", al_show: "Покажи паролата", al_secure: "Защитена връзка",
+    al_head: "Всички училищни компютри на едно място", al_sub: "Политики, лицензи и сигнали в реално време – от един браузър.",
+    al_f1: "Компютри и зали", al_f1t: "Кой е онлайн, какво е пуснато, коя политика важи.", al_f2: "Сигнали на живо", al_f2t: "Забранени сайтове и думи – веднага в конзолата.", al_f3: "Учители", al_f3t: "Всеки учител управлява само своя кабинет.",
     silent_block: "Тихо блокиране (без съобщение) – фонови програми на Windows", silent_hint: "Ако тези програми не са разрешени, се спират, без да се показва съобщение. Windows ги пуска сам при влизане (Copilot, OneDrive, Microsoft Store) и иначе ученикът би виждал съобщение при всяко влизане.",
     auto_sync_title: "Автоматично разпращане", auto_sync: "При запазване веднага да се каже на компютрите да се обновят", auto_sync_hint: "Включено: при всяка промяна онлайн компютрите изтеглят новата политика до секунди. Изключено: прилагат я при редовната проверка (на всеки 5 минути).",
     nav_alerts: "Сигнали", web_filter: "Уеб филтър", Keyword: "Забранена дума", WebBlocked: "Забранен сайт",
@@ -101,6 +104,9 @@ const T = {
   },
   en: {
     login: "Sign in", username: "Username", password: "Password", signin: "Sign in", logout: "Sign out",
+    al_title: "Sign in to the console", al_lead: "Use your administrator account.", al_show: "Show password", al_secure: "Secure connection",
+    al_head: "Every school computer in one place", al_sub: "Policies, licenses and live alerts – from one browser.",
+    al_f1: "Computers & rooms", al_f1t: "Who is online, what runs, which policy applies.", al_f2: "Live alerts", al_f2t: "Blocked sites and words show up at once.", al_f3: "Teachers", al_f3t: "Each teacher manages only their own classroom.",
     silent_block: "Silent blocking (no message) – Windows background apps", silent_hint: "If these programs are not allowed, they are stopped without showing a message. Windows starts them by itself at sign-in (Copilot, OneDrive, Microsoft Store); otherwise students would see a message at every sign-in.",
     auto_sync_title: "Automatic push", auto_sync: "On save, immediately tell the computers to update", auto_sync_hint: "On: every change reaches online computers within seconds. Off: they apply it at the regular check-in (every 5 minutes).",
     nav_alerts: "Alerts", web_filter: "Web filter", Keyword: "Banned word", WebBlocked: "Blocked site",
@@ -562,22 +568,42 @@ function layout(active, content) {
 
 // ------------------------------------------------------------------ вход
 function viewLogin() {
-  const u = h("input", { type: "text", value: "admin", autocomplete: "username" });
+  const u = h("input", { type: "text", autocomplete: "username", autocapitalize: "none", spellcheck: "false" });
   const p = h("input", { type: "password", autocomplete: "current-password" });
+  const eye = h("button", { type: "button", class: "al-eye", "aria-label": t("al_show"),
+    onclick: () => { p.type = p.type === "password" ? "text" : "password"; eye.classList.toggle("on", p.type === "text"); p.focus(); } });
+  eye.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const btn = h("button", { class: "primary al-btn", type: "submit" }, t("signin"));
   const submit = async (e) => {
     e.preventDefault();
+    btn.disabled = true; btn.classList.add("busy");
     try {
-      const r = await api("POST", "/api/admin/login", { username: u.value, password: p.value });
+      const r = await api("POST", "/api/admin/login", { username: u.value.trim(), password: p.value });
       localStorage.setItem("ag_token", r.token);
       location.hash = "#/clients"; route(); alerts.last = 0; pollAlerts();
-    } catch (err) {}
+    } catch (err) { p.select(); }
+    finally { btn.disabled = false; btn.classList.remove("busy"); }
   };
-  $app().replaceChildren(h("div", { class: "login" }, h("form", { class: "panel", onsubmit: submit },
-    h("h1", {}, "AppGuard Console"),
-    h("label", { class: "f" }, h("span", {}, t("username")), u),
-    h("label", { class: "f" }, h("span", {}, t("password")), p),
-    h("div", { class: "row end" }, h("button", { class: "primary", type: "submit" }, t("signin"))))));
-  p.focus();
+  const feat = (icon, title, text) => h("li", {}, h("span", { class: "al-ic" }, icon), h("div", {}, h("b", {}, title), h("span", {}, text)));
+  $app().replaceChildren(h("div", { class: "al-wrap" },
+    h("div", { class: "al-glow g1" }), h("div", { class: "al-glow g2" }),
+    h("div", { class: "al-shell" },
+      h("section", { class: "al-hero" },
+        h("div", { class: "al-brand" }, h("span", { class: "al-logo" }, "AG"), "AppGuard", h("span", { class: "al-pill" }, "Console")),
+        h("h2", {}, t("al_head")),
+        h("p", {}, t("al_sub")),
+        h("ul", { class: "al-feats" },
+          feat("◎", t("al_f1"), t("al_f1t")),
+          feat("⌁", t("al_f2"), t("al_f2t")),
+          feat("✦", t("al_f3"), t("al_f3t")))),
+      h("form", { class: "al-card", onsubmit: submit },
+        h("h1", {}, t("al_title")),
+        h("p", { class: "al-lead" }, t("al_lead")),
+        h("label", { class: "f" }, h("span", {}, t("username")), u),
+        h("label", { class: "f" }, h("span", {}, t("password")), h("div", { class: "al-pw" }, p, eye)),
+        btn,
+        h("div", { class: "al-foot" }, h("span", { class: "al-lock" }, "🔒 " + t("al_secure")), h("span", { class: "ver" }, VERSION))))));
+  u.focus();
 }
 
 // ------------------------------------------------------------------ компютри
