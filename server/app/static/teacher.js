@@ -6,6 +6,10 @@ const T = {
     title: "AppGuard", role: "учител", signin: "Влез", logout: "Изход",
     err_login: "Грешен потребител или парола. Използвайте учителския акаунт, създаден от администратора в конзолата (Училища → зала → Учител), не акаунта за Windows.", err_many: "Твърде много неуспешни опити. Опитайте отново след 15 минути.",
     username: "Потребител", password: "Парола",
+    hi_morning: "Добро утро!", hi_day: "Добър ден!", hi_evening: "Добър вечер!",
+    login_lead: "Влезте, за да видите компютрите в своя кабинет.", login_btn: "Влез в класа",
+    login_note: "Влиза се с учителския акаунт, който администраторът е създал за вас.",
+    board_title: "Класната стая", board_line: "на един поглед", board_points: ["Виждате кой компютър е онлайн", "Заключвате екраните с едно натискане", "Пращате съобщение на целия клас"],
     online_n: "%d от %d онлайн", no_devices: "В този кабинет още няма компютри.",
     lock_class: "Заключи класа", msg_class: "Съобщение до класа", unlock_all: "Отключи всички",
     watch: "Гледай екрана", lock: "Заключи", unlock: "Отключи", message: "Съобщение",
@@ -25,6 +29,10 @@ const T = {
     title: "AppGuard", role: "teacher", signin: "Sign in", logout: "Sign out",
     err_login: "Wrong username or password. Use the teacher account the administrator created in the console (Schools → room → Teacher), not the Windows account.", err_many: "Too many failed attempts. Try again in 15 minutes.",
     username: "Username", password: "Password",
+    hi_morning: "Good morning!", hi_day: "Hello!", hi_evening: "Good evening!",
+    login_lead: "Sign in to see the computers in your classroom.", login_btn: "Enter the classroom",
+    login_note: "Use the teacher account your administrator created for you.",
+    board_title: "Your classroom", board_line: "at a glance", board_points: ["See which computers are online", "Lock every screen with one click", "Send a message to the whole class"],
     online_n: "%d of %d online", no_devices: "No computers in this classroom yet.",
     lock_class: "Lock the class", msg_class: "Message the class", unlock_all: "Unlock all",
     watch: "View screen", lock: "Lock", unlock: "Unlock", message: "Message",
@@ -142,6 +150,26 @@ function ago(iso) {
 }
 
 // ------------------------------------------------------------------ вход
+const BOARD_SVG = `<svg viewBox="0 0 320 150" xmlns="http://www.w3.org/2000/svg">
+  <rect x="18" y="118" width="284" height="8" rx="3" fill="#8a5a2b"/>
+  <g transform="translate(40 76)">
+    <rect width="64" height="14" rx="2" fill="#d9653b"/><rect y="2" width="4" height="10" fill="#b44c27"/>
+    <rect x="-4" y="14" width="72" height="14" rx="2" fill="#3f7fc4"/><rect x="-4" y="16" width="4" height="10" fill="#2f63a0"/>
+    <rect x="4" y="28" width="60" height="14" rx="2" fill="#f2c14e"/><rect x="4" y="30" width="4" height="10" fill="#d6a332"/>
+  </g>
+  <g transform="translate(148 74)">
+    <path d="M22 12c-8-6-22-2-22 14 0 14 10 30 22 26 12 4 22-12 22-26 0-16-14-20-22-14z" fill="#d94b3f"/>
+    <path d="M22 12c1-6 4-10 9-12" stroke="#6b4423" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M24 8c6-6 14-5 16-2-5 4-11 5-16 2z" fill="#5aa055"/>
+    <path d="M9 24c0-5 3-8 6-9" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+  <g transform="translate(212 100) rotate(-14)">
+    <rect width="78" height="10" rx="2" fill="#f2c14e"/>
+    <path d="M78 0l14 5-14 5z" fill="#f3d9b1"/><path d="M88 3.6l4 1.4-4 1.4z" fill="#333"/>
+    <rect x="-8" width="8" height="10" rx="2" fill="#e8848f"/><rect x="-1" width="3" height="10" fill="#b9bfc7"/>
+  </g>
+</svg>`;
+
 function viewLogin() {
   // Конзолата и страницата за учители са на един адрес, затова браузърът би попълнил
   // запазения администраторски акаунт. Полетата са readonly до фокус - тогава
@@ -162,11 +190,26 @@ function viewLogin() {
       route();
     } catch (err) {}
   };
-  $app().replaceChildren(h("div", { class: "login" }, h("form", { class: "panel", onsubmit: submit },
-    h("h1", {}, t("title") + " · " + t("role")),
-    h("label", { class: "f" }, h("span", {}, t("username")), u),
-    h("label", { class: "f" }, h("span", {}, t("password")), p),
-    h("div", { class: "row end" }, h("button", { class: "primary", type: "submit" }, t("signin"))))));
+  const hr = new Date().getHours();
+  const hi = t(hr < 11 ? "hi_morning" : hr < 18 ? "hi_day" : "hi_evening");
+  const art = h("div", { class: "tl-art", "aria-hidden": "true" });
+  art.innerHTML = BOARD_SVG;
+  const btn = h("button", { class: "primary tl-btn", type: "submit" }, t("login_btn"));
+  $app().replaceChildren(h("div", { class: "tl-wrap" }, h("div", { class: "tl-card" },
+    h("section", { class: "tl-board" },
+      h("div", { class: "tl-chalk" },
+        h("p", { class: "tl-chalk-title" }, t("board_title")),
+        h("p", { class: "tl-chalk-line" }, t("board_line")),
+        h("ul", {}, (T[lang] || T.bg).board_points.map((x) => h("li", {}, x)))),
+      art),
+    h("form", { class: "tl-form", onsubmit: submit },
+      h("div", { class: "tl-brand" }, h("span", { class: "tl-logo" }, "AG"), h("span", {}, t("title")), h("span", { class: "tl-role" }, t("role"))),
+      h("h1", {}, hi),
+      h("p", { class: "tl-lead" }, t("login_lead")),
+      h("label", { class: "f" }, h("span", {}, t("username")), u),
+      h("label", { class: "f" }, h("span", {}, t("password")), p),
+      btn,
+      h("p", { class: "tl-note" }, t("login_note"))))));
 }
 
 // ------------------------------------------------------------------ рамка

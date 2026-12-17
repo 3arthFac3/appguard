@@ -165,3 +165,40 @@ header .who { margin-left: 18px; font-size: 14px; white-space: nowrap; overflow:
 .scard .cbtns { display: flex; gap: 6px; padding: 8px 12px 12px; margin-top: auto; }
 .scard .cbtns button { flex: 1; padding: 6px 8px; }
 .scard .cbtns button[disabled] { opacity: .5; cursor: default; }
+
+/* ---------------------------------------------------------- вход на учител (класна стая) */
+.tl-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px;
+  background: radial-gradient(circle at 15% 20%, #fff6e3 0, transparent 45%), radial-gradient(circle at 85% 85%, #e6f2ea 0, transparent 45%), #f6f3ec; }
+.tl-card { display: grid; grid-template-columns: 1.05fr 1fr; width: 100%; max-width: 860px; background: #fff;
+  border-radius: 22px; overflow: hidden; box-shadow: 0 24px 60px -24px rgba(40, 55, 45, .35), 0 2px 6px rgba(40, 55, 45, .06); }
+.tl-board { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 18px;
+  padding: 34px 30px 22px; color: #f4f1e8; background: linear-gradient(160deg, #2f5d4d, #234638);
+  border: 12px solid #a8723f; border-right-width: 0; border-radius: 22px 0 0 22px;
+  box-shadow: inset 0 0 0 2px #7d5128, inset 0 0 40px rgba(0, 0, 0, .25); }
+.tl-board::after { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .07;
+  background: repeating-linear-gradient(115deg, #fff 0 1px, transparent 1px 7px); }
+.tl-chalk { font-family: "Segoe Print", "Comic Sans MS", "Bradley Hand", cursive; }
+.tl-chalk-title { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: .3px; text-shadow: 0 0 1px rgba(255, 255, 255, .6); }
+.tl-chalk-line { margin: 2px 0 18px; font-size: 18px; color: #f2c14e; }
+.tl-chalk ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; font-size: 15px; }
+.tl-chalk li::before { content: "✓"; display: inline-block; width: 22px; color: #9fd8a8; }
+.tl-art svg { display: block; width: 100%; height: auto; max-height: 150px; }
+.tl-form { display: flex; flex-direction: column; justify-content: center; padding: 40px 38px; }
+.tl-brand { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); margin-bottom: 26px; }
+.tl-logo { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: #2f5d4d; color: #fff; font-size: 12px; letter-spacing: .5px; }
+.tl-role { margin-left: 2px; padding: 2px 9px; border-radius: 999px; background: #fdf2d6; color: #8a5a0b; font-size: 12px; font-weight: 600; }
+.tl-form h1 { margin: 0 0 4px; font-size: 26px; }
+.tl-lead { margin: 0 0 20px; color: var(--muted); }
+.tl-form input[type=text]:focus, .tl-form input[type=password]:focus { border-color: #2f5d4d; box-shadow: 0 0 0 3px #dcebe2; }
+.tl-form button.tl-btn { margin-top: 8px; padding: 11px 16px; font-weight: 600; border-radius: 12px; background: #2f5d4d; border-color: #2f5d4d; }
+.tl-form button.tl-btn:hover { background: #244a3d; border-color: #244a3d; }
+.tl-note { margin: 16px 0 0; font-size: 12.5px; color: var(--muted); }
+@media (max-width: 720px) {
+  .tl-wrap { padding: 0; align-items: stretch; }
+  .tl-card { grid-template-columns: 1fr; border-radius: 0; box-shadow: none; }
+  .tl-board { border-width: 0 0 10px; border-radius: 0; padding: 22px 22px 14px; }
+  .tl-chalk-title { font-size: 24px; }
+  .tl-chalk ul { display: none; }
+  .tl-art svg { max-height: 90px; }
+  .tl-form { padding: 28px 22px 34px; }
+}
