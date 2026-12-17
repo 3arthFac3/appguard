@@ -11,6 +11,12 @@ const GUIDE = {
     toc: "Съдържание",
     quick_schools: "Бързо инсталиране",
     quick_hint: "Изберете училище, за да получите готовия ред за инсталиране на компютрите му.",
+    dl_title: "Файл за инсталиране (двоен клик)",
+    dl_hint: "Свалете файла и го пуснете на компютъра – от флашка, споделена папка или като го свалите направо там. Сам иска администраторски права и инсталира AppGuard в избраното училище.",
+    dl_school: "Училище", dl_room: "Кабинет", dl_enforce: "Блокиране веднага",
+    dl_student: "Ученически компютър", dl_teacher: "Учителски компютър",
+    dl_note: "Учителският компютър отива в група „Учителски компютри“ в режим наблюдение. При отваряне Windows може да попита „Да се изпълни ли файлът?“ – изберете „Изпълни“, после „Да“ за администраторски права.",
+    dl_teacher_group: "Учителски компютри", dl_file_student: "AppGuard-ученик", dl_file_teacher: "AppGuard-учител",
     no_schools: "Още няма добавени училища. Добавете първо училище от „Училища“.",
     sections: [
       { id: "start", h: "1. Ново училище – от нулата до работещи компютри", body: [
@@ -26,6 +32,7 @@ const GUIDE = {
       ]},
       { id: "install", h: "2. Инсталиране на компютър", body: [
         "Изисквания: Windows 10 или 11, акаунт с администраторски права, интернет връзка до {SERVER}.",
+        "Най-лесно: в началото на тази страница („Файл за инсталиране“) свалете файла за ученически или учителски компютър и го пуснете с двоен клик на компютъра. Или ръчно:",
         ["ol",
           "Влезте в Windows с администраторски акаунт.",
           "Десен бутон върху „Старт“ → „Терминал (администратор)“ или „Windows PowerShell (администратор)“.",
@@ -103,6 +110,12 @@ const GUIDE = {
     toc: "Contents",
     quick_schools: "Quick install",
     quick_hint: "Pick a school to get the ready-made install line for its computers.",
+    dl_title: "Install file (double-click)",
+    dl_hint: "Download the file and run it on the computer – from a USB stick, a shared folder or by downloading it there. It asks for administrator rights and installs AppGuard for the chosen school.",
+    dl_school: "School", dl_room: "Classroom", dl_enforce: "Enforce immediately",
+    dl_student: "Student computer", dl_teacher: "Teacher computer",
+    dl_note: "The teacher computer goes to the group “Teacher computers” in audit mode. Windows may ask whether to run the file – choose “Run”, then “Yes” for administrator rights.",
+    dl_teacher_group: "Teacher computers", dl_file_student: "AppGuard-student", dl_file_teacher: "AppGuard-teacher",
     no_schools: "No schools yet. Add a school first under “Schools”.",
     sections: [
       { id: "start", h: "1. New school – from zero to working computers", body: [
@@ -118,6 +131,7 @@ const GUIDE = {
       ]},
       { id: "install", h: "2. Installing on a computer", body: [
         "Requirements: Windows 10 or 11, an administrator account, internet access to {SERVER}.",
+        "Easiest: at the top of this page (“Install file”) download the file for a student or teacher computer and double-click it on the computer. Or manually:",
         ["ol",
           "Sign in to Windows with an administrator account.",
           "Right-click “Start” → “Terminal (Admin)” or “Windows PowerShell (Admin)”.",
@@ -203,10 +217,56 @@ async function viewHelp() {
     clients.length
       ? h("div", { class: "row wrap" }, clients.map((c) => h("button", { onclick: () => installDialog(c) }, "⬇ " + c.name)))
       : h("p", {}, G.no_schools));
+  const dl = clients.length ? installFilePanel(G, clients) : null;
   const secs = G.sections.map((s) => h("section", { class: "panel guide-sec", id: "g-" + s.id }, h("h2", {}, s.h), s.body.map(block)));
   const toc = h("div", { class: "panel guide-toc" }, h("h3", { style: "margin-top:0" }, G.toc),
     h("ol", {}, G.sections.map((s, i) => h("li", {}, h("a", { href: "javascript:void 0",
       onclick: () => secs[i].scrollIntoView({ behavior: "smooth", block: "start" }) }, s.h.replace(/^\d+\.\s*/, ""))))));
   layout("help", [h("h1", {}, G.title), h("p", { class: "muted" }, G.lead),
-    h("div", { class: "guide-top" }, toc, quick), ...secs]);
+    dl, h("div", { class: "guide-top" }, toc, quick), ...secs]);
+}
+
+// Файл .cmd, който сам иска администраторски права и пуска реда за инсталиране.
+// Командата за PowerShell е в -EncodedCommand (UTF-16LE, base64), за да няма кирилица и кавички в .cmd файла.
+function installCmd(key, group, enforce) {
+  const o = location.origin, g = group.replace(/'/g, "''");
+  const ps = `& ([scriptblock]::Create((irm ${o}/enroll.ps1))) -ServerUrl ${o} -Key ${key} -Group '${g}'${enforce ? " -Enforce" : ""}`;
+  const bytes = new Uint8Array(ps.length * 2);
+  for (let i = 0; i < ps.length; i++) { const c = ps.charCodeAt(i); bytes[2 * i] = c & 255; bytes[2 * i + 1] = c >> 8; }
+  let bin = ""; bytes.forEach((b) => (bin += String.fromCharCode(b)));
+  return ["@echo off",
+    "rem AppGuard install. Console: " + o,
+    "net session >nul 2>&1",
+    "if errorlevel 1 (",
+    "  powershell -NoProfile -Command \"Start-Process -FilePath '%~f0' -Verb RunAs\"",
+    "  exit /b",
+    ")",
+    "powershell -NoProfile -ExecutionPolicy Bypass -EncodedCommand " + btoa(bin),
+    "echo.",
+    "pause", ""].join("\r\n");
+}
+
+function installFilePanel(G, clients) {
+  const sel = h("select", {}, clients.map((c) => h("option", { value: c.id }, c.name)));
+  const room = h("input", { type: "text", value: "Кабинет 1", maxlength: 100 });
+  const enf = h("input", { type: "checkbox" });
+  const save = (teacher) => {
+    const c = clients.find((x) => String(x.id) === sel.value);
+    const group = teacher ? G.dl_teacher_group : (room.value.trim() || "Кабинет 1");
+    const text = installCmd(c.enrollment_key, group, !teacher && enf.checked);
+    const a = h("a", { href: URL.createObjectURL(new Blob([text], { type: "application/octet-stream" })),
+      download: `${teacher ? G.dl_file_teacher : G.dl_file_student}-${c.name.replace(/[\\/:*?"<>|]+/g, "").trim()}.cmd` });
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+  return h("div", { class: "panel guide-dl-panel" },
+    h("h3", { style: "margin-top:0" }, G.dl_title),
+    h("p", { class: "muted small" }, G.dl_hint),
+    h("div", { class: "row wrap" },
+      h("label", { class: "f" }, h("span", {}, G.dl_school), sel),
+      h("label", { class: "f" }, h("span", {}, G.dl_room), room),
+      h("label", { class: "f", style: "align-self:end" }, h("span", {}, enf, " " + G.dl_enforce))),
+    h("div", { class: "row wrap", style: "margin-top:10px" },
+      h("button", { class: "primary", onclick: () => save(false) }, "⬇ " + G.dl_student),
+      h("button", { onclick: () => save(true) }, "⬇ " + G.dl_teacher)),
+    h("p", { class: "muted small", style: "margin-bottom:0" }, G.dl_note));
 }
