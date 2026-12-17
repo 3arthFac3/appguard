@@ -249,3 +249,39 @@ header .who { margin-left: 18px; font-size: 14px; white-space: nowrap; overflow:
   .al-feats { display: none; }
   .al-card { padding: 26px 22px 20px; }
 }
+
+/* ---------------------------------------------------------- меню „сандвич" (мобилни и тесни екрани) */
+.burger { display: none; margin-left: auto; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 12px;
+  background: #fff; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.burger span { display: block; width: 18px; height: 2px; border-radius: 2px; background: var(--text); transition: transform .2s, opacity .2s; }
+.menu-open .burger span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.menu-open .burger span:nth-child(2) { opacity: 0; }
+.menu-open .burger span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+.scrim, .drawer { display: none; }
+@media (max-width: 860px) {
+  header .top-nav, header .right { display: none; }
+  .burger { display: inline-flex; }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 40; background: rgba(15, 23, 42, .45);
+    opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .drawer { display: flex; flex-direction: column; position: fixed; z-index: 41; top: 0; bottom: 0; left: 0; width: min(300px, 84vw);
+    background: #fff; box-shadow: 12px 0 40px -12px rgba(15, 23, 42, .35); transform: translateX(-105%); transition: transform .22s ease;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); }
+  .menu-open .scrim { opacity: 1; pointer-events: auto; }
+  .menu-open .drawer { transform: none; }
+  .menu-open { overflow: hidden; }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 14px; border-bottom: 1px solid var(--line); }
+  .drawer-head .logo { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+  .drawer-head .logo span { background: var(--brand); color: #fff; border-radius: 9px; padding: 4px 9px; font-size: 13px; }
+  .drawer-x { width: 36px; height: 36px; padding: 0; border-radius: 10px; color: var(--muted); }
+  .drawer nav { display: grid; gap: 4px; padding: 14px 0; }
+  .drawer nav a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; color: var(--text); font-size: 15.5px; }
+  .drawer nav a .nav-ic { color: var(--muted); }
+  .drawer nav a .nav-ic svg { width: 20px; height: 20px; }
+  .drawer nav a:hover { background: var(--slate-soft); text-decoration: none; }
+  .drawer nav a.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  .drawer nav a.active .nav-ic { color: var(--brand); }
+  .drawer nav a .badge { margin-left: auto; }
+  .drawer-foot { margin-top: auto; display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .drawer-foot button { width: 100%; padding: 11px 14px; border-radius: 12px; text-align: left; }
+  .drawer-foot .ver { text-align: center; }
+}

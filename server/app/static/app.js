@@ -5,6 +5,7 @@
 const T = {
   bg: {
     login: "Вход", username: "Потребител", password: "Парола", signin: "Влез", logout: "Изход",
+    menu: "Меню", close: "Затвори",
     al_title: "Вход в конзолата", al_lead: "Влезте с администраторския си акаунт.", al_show: "Покажи паролата", al_secure: "Защитена връзка",
     al_head: "Всички училищни компютри на едно място", al_sub: "Политики, лицензи и сигнали в реално време – от един браузър.",
     al_f1: "Компютри и зали", al_f1t: "Кой е онлайн, какво е пуснато, коя политика важи.", al_f2: "Сигнали на живо", al_f2t: "Забранени сайтове и думи – веднага в конзолата.", al_f3: "Учители", al_f3t: "Всеки учител управлява само своя кабинет.",
@@ -104,6 +105,7 @@ const T = {
   },
   en: {
     login: "Sign in", username: "Username", password: "Password", signin: "Sign in", logout: "Sign out",
+    menu: "Menu", close: "Close",
     al_title: "Sign in to the console", al_lead: "Use your administrator account.", al_show: "Show password", al_secure: "Secure connection",
     al_head: "Every school computer in one place", al_sub: "Policies, licenses and live alerts – from one browser.",
     al_f1: "Computers & rooms", al_f1t: "Who is online, what runs, which policy applies.", al_f2: "Live alerts", al_f2t: "Blocked sites and words show up at once.", al_f3: "Teachers", al_f3t: "Each teacher manages only their own classroom.",
@@ -555,16 +557,45 @@ function lockTag(d) { return d.locked ? h("span", { class: "tag bad" }, "🔒 " 
 // ------------------------------------------------------------------ рамка
 function layout(active, content) {
   const nav = [["clients", "nav_clients"], ["devices", "nav_devices"], ["alerts", "nav_alerts"], ["settings", "nav_settings"]];
+  const links = () => nav.map(([id, k]) => h("a", { href: "#/" + id, class: active === id ? "active" : "", onclick: closeMenu }, svgEl("nav-ic", NAV_ICONS[id] || ""), t(k),
+    id === "alerts" ? h("span", { class: "badge alert-badge" + (alerts.unseen ? "" : " hidden") }, String(alerts.unseen)) : null));
+  const toggleLang = () => { lang = lang === "bg" ? "en" : "bg"; localStorage.setItem("ag_lang", lang); closeMenu(); route(); };
+  const logout = async () => { closeMenu(); try { await api("POST", "/api/admin/logout"); } catch (e) {} localStorage.removeItem("ag_token"); route(); };
+  const burger = h("button", { class: "burger", type: "button", "aria-label": t("menu"), "aria-expanded": "false",
+    onclick: () => (document.body.classList.contains("menu-open") ? closeMenu() : openMenu()) }, h("span", {}), h("span", {}), h("span", {}));
+  const drawer = h("aside", { class: "drawer", "aria-label": t("menu") },
+    h("div", { class: "drawer-head" },
+      h("div", { class: "logo" }, h("span", {}, "AG"), "AppGuard"),
+      h("button", { class: "drawer-x", type: "button", "aria-label": t("close"), onclick: closeMenu }, "✕")),
+    h("nav", {}, links()),
+    h("div", { class: "drawer-foot" },
+      h("button", { type: "button", onclick: toggleLang }, lang === "bg" ? "English" : "Български"),
+      h("button", { type: "button", class: "danger", onclick: logout }, t("logout")),
+      h("small", { class: "ver muted" }, VERSION)));
+  document.body.classList.remove("menu-open");
   $app().replaceChildren(
     h("header", {},
       h("div", { class: "logo" }, h("span", {}, "AG"), "AppGuard Console", h("small", { class: "ver" }, VERSION)),
-      h("nav", {}, nav.map(([id, k]) => h("a", { href: "#/" + id, class: active === id ? "active" : "" }, svgEl("nav-ic", NAV_ICONS[id] || ""), t(k),
-        id === "alerts" ? h("span", { id: "alert-badge", class: "badge" + (alerts.unseen ? "" : " hidden") }, String(alerts.unseen)) : null))),
+      h("nav", { class: "top-nav" }, links()),
       h("div", { class: "right" },
-        h("button", { class: "small", onclick: () => { lang = lang === "bg" ? "en" : "bg"; localStorage.setItem("ag_lang", lang); route(); } }, lang === "bg" ? "EN" : "BG"),
-        h("button", { class: "small", onclick: async () => { try { await api("POST", "/api/admin/logout"); } catch (e) {} localStorage.removeItem("ag_token"); route(); } }, t("logout")))),
+        h("button", { class: "small", onclick: toggleLang }, lang === "bg" ? "EN" : "BG"),
+        h("button", { class: "small", onclick: logout }, t("logout"))),
+      burger),
+    h("div", { class: "scrim", onclick: closeMenu }),
+    drawer,
     h("main", {}, content));
 }
+
+function openMenu() {
+  document.body.classList.add("menu-open");
+  document.querySelector(".burger")?.setAttribute("aria-expanded", "true");
+  document.querySelector(".drawer nav a.active, .drawer nav a")?.focus();
+}
+function closeMenu() {
+  document.body.classList.remove("menu-open");
+  document.querySelector(".burger")?.setAttribute("aria-expanded", "false");
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document.body.classList.contains("menu-open")) closeMenu(); });
 
 // ------------------------------------------------------------------ вход
 function viewLogin() {
@@ -722,8 +753,7 @@ const alerts = { last: 0, unseen: Number(localStorage.getItem("ag_unseen") || 0)
 function setUnseen(n) {
   alerts.unseen = n;
   localStorage.setItem("ag_unseen", String(n));
-  const b = document.getElementById("alert-badge");
-  if (b) { b.textContent = String(n); b.classList.toggle("hidden", !n); }
+  document.querySelectorAll(".alert-badge").forEach((b) => { b.textContent = String(n); b.classList.toggle("hidden", !n); });
 }
 
 function alertText(a) {
