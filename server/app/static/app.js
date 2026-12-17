@@ -619,7 +619,7 @@ function layout(active, content) {
     onclick: () => (document.body.classList.contains("menu-open") ? closeMenu() : openMenu()) }, h("span", {}), h("span", {}), h("span", {}));
   const drawer = h("aside", { class: "drawer", "aria-label": t("menu") },
     h("div", { class: "drawer-head" },
-      h("div", { class: "logo" }, h("span", {}, "ES"), "EduSafe"),
+      h("div", { class: "logo" }, h("img", { class: "brand-mark", src: "/static/logo-mark.png", alt: "" }), h("span", { class: "brand-word" }, "Edu", h("b", {}, "Safe"))),
       h("button", { class: "drawer-x", type: "button", "aria-label": t("close"), onclick: closeMenu }, "✕")),
     h("nav", {}, links()),
     h("div", { class: "drawer-foot" },
@@ -629,7 +629,7 @@ function layout(active, content) {
   document.body.classList.remove("menu-open");
   $app().replaceChildren(
     h("header", {},
-      h("div", { class: "logo" }, h("span", {}, "ES"), "EduSafe Console", h("small", { class: "ver" }, VERSION)),
+      h("div", { class: "logo" }, h("img", { class: "brand-mark", src: "/static/logo-mark.png", alt: "" }), h("span", { class: "brand-word" }, "Edu", h("b", {}, "Safe")), h("small", { class: "ver" }, VERSION)),
       h("nav", { class: "top-nav" }, links()),
       h("div", { class: "right" },
         h("button", { class: "small", onclick: toggleLang }, lang === "bg" ? "EN" : "BG"),
@@ -674,7 +674,7 @@ function viewLogin() {
     h("div", { class: "al-glow g1" }), h("div", { class: "al-glow g2" }),
     h("div", { class: "al-shell" },
       h("section", { class: "al-hero" },
-        h("div", { class: "al-brand" }, h("span", { class: "al-logo" }, "ES"), "EduSafe", h("span", { class: "al-pill" }, "Console")),
+        h("div", { class: "al-brand" }, h("img", { class: "brand-mark", src: "/static/logo-mark.png", alt: "" }), h("span", { class: "brand-word" }, "Edu", h("b", {}, "Safe")), h("span", { class: "al-pill" }, "Console")),
         h("h2", {}, t("al_head")),
         h("p", {}, t("al_sub")),
         h("ul", { class: "al-feats" },

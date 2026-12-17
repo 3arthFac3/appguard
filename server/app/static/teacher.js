@@ -204,7 +204,7 @@ function viewLogin() {
         h("ul", {}, (T[lang] || T.bg).board_points.map((x) => h("li", {}, x)))),
       art),
     h("form", { class: "tl-form", onsubmit: submit },
-      h("div", { class: "tl-brand" }, h("span", { class: "tl-logo" }, "ES"), h("span", {}, t("title")), h("span", { class: "tl-role" }, t("role"))),
+      h("div", { class: "tl-brand" }, h("img", { class: "brand-mark", src: "/static/logo-mark.png", alt: "" }), h("span", { class: "brand-word" }, "Edu", h("b", {}, "Safe")), h("span", { class: "tl-role" }, t("role"))),
       h("h1", {}, hi),
       h("p", { class: "tl-lead" }, t("login_lead")),
       h("label", { class: "f" }, h("span", {}, t("username")), u),
@@ -216,7 +216,7 @@ function viewLogin() {
 // ------------------------------------------------------------------ рамка
 function header(me, online, total) {
   return h("header", {},
-    h("div", { class: "logo" }, h("span", {}, "ES"), t("title"),
+    h("div", { class: "logo" }, h("img", { class: "brand-mark", src: "/static/logo-mark.png", alt: "" }), h("span", { class: "brand-word" }, "Edu", h("b", {}, "Safe")),
       h("small", { class: "ver", style: "margin-left:8px" }, t("role"))),
     h("div", { class: "who" },
       h("b", {}, me.name || ""), me.classroom ? h("span", { class: "muted" }, " · " + me.classroom) : null),
