@@ -49,7 +49,7 @@ namespace AppGuard.Admin
             StartPosition = FormStartPosition.CenterScreen;
             ClientSize = new Size(1040, 700);
             MinimumSize = new Size(900, 600);
-            Icon = SystemIcons.Shield;
+            Icon = AppIcon.Get(32);
 
             TabControl tabs = new TabControl();
             tabs.SetBounds(8, 8, 1024, 630);

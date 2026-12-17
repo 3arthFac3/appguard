@@ -23,13 +23,14 @@ function Invoke-Csc([string]$target, [string]$outFile, [string]$srcDir, [string[
 
 $core = Join-Path $out 'AppGuard.Core.dll'
 $icon = Join-Path $root 'assets\appguard.ico'
-$iconArg = @(); if (Test-Path $icon) { $iconArg = @("/win32icon:$icon") }
+$iconArg = @(); $resArg = @()
+if (Test-Path $icon) { $iconArg = @("/win32icon:$icon"); $resArg = @("/resource:$icon,EduSafe.ico") }
 
 Invoke-Csc 'library' 'AppGuard.Core.dll' 'src\Core' @('System.Runtime.Serialization.dll') @()
 Invoke-Csc 'exe' 'AppGuardService.exe' 'src\Service' @($core, 'System.ServiceProcess.dll', 'System.Management.dll', 'System.Runtime.Serialization.dll', 'System.Core.dll') $iconArg
 $wpf = Join-Path ([Runtime.InteropServices.RuntimeEnvironment]::GetRuntimeDirectory()) 'WPF'
-Invoke-Csc 'winexe' 'AppGuardAgent.exe' 'src\Agent' @($core, 'System.Windows.Forms.dll', 'System.Drawing.dll', 'System.Runtime.Serialization.dll', 'System.Core.dll', "$wpf\UIAutomationClient.dll", "$wpf\UIAutomationTypes.dll") $iconArg
-Invoke-Csc 'winexe' 'AppGuardAdmin.exe' 'src\Admin' @($core, 'System.Windows.Forms.dll', 'System.Drawing.dll', 'System.Runtime.Serialization.dll', 'System.ServiceProcess.dll', 'System.Management.dll', 'System.Core.dll') (@("/win32manifest:$(Join-Path $root 'src\Admin\app.manifest')") + $iconArg)
+Invoke-Csc 'winexe' 'AppGuardAgent.exe' 'src\Agent' @($core, 'System.Windows.Forms.dll', 'System.Drawing.dll', 'System.Runtime.Serialization.dll', 'System.Core.dll', "$wpf\UIAutomationClient.dll", "$wpf\UIAutomationTypes.dll") ($iconArg + $resArg)
+Invoke-Csc 'winexe' 'AppGuardAdmin.exe' 'src\Admin' @($core, 'System.Windows.Forms.dll', 'System.Drawing.dll', 'System.Runtime.Serialization.dll', 'System.ServiceProcess.dll', 'System.Management.dll', 'System.Core.dll') (@("/win32manifest:$(Join-Path $root 'src\Admin\app.manifest')") + $iconArg + $resArg)
 
 Copy-Item (Join-Path $root 'install.ps1'), (Join-Path $root 'uninstall.ps1') $out -Force
 Write-Host "`nГотово: $out" -ForegroundColor Cyan

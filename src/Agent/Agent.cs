@@ -67,7 +67,7 @@ namespace AppGuard.Agent
             config.Support = new SupportInfo();
 
             tray = new NotifyIcon();
-            tray.Icon = SystemIcons.Shield;
+            tray.Icon = AppIcon.Get(SystemInformation.SmallIconSize.Width);
             tray.Visible = true;
             tray.ContextMenuStrip = new ContextMenuStrip();
             tray.DoubleClick += delegate { ShowSupport(); };
@@ -383,7 +383,7 @@ namespace AppGuard.Agent
             band.Dock = DockStyle.Top; band.Height = 70;
             band.BackColor = supportOnly ? Color.FromArgb(0, 95, 184) : Color.FromArgb(196, 43, 28);
             PictureBox icon = new PictureBox();
-            icon.Image = (supportOnly ? SystemIcons.Information : SystemIcons.Shield).ToBitmap();
+            icon.Image = supportOnly ? SystemIcons.Information.ToBitmap() : AppIcon.Get(32).ToBitmap();
             icon.SizeMode = PictureBoxSizeMode.CenterImage;
             icon.SetBounds(16, 15, 40, 40);
             Label head = new Label();
