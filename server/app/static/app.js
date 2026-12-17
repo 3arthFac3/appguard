@@ -71,8 +71,9 @@ const T = {
     c_locked: "Заключени", nobody: "никой", whole_group: "Цялата група",
     lic_issued: "Издаден е лиценз %s. Компютрите го получават до минута.", lic_customer: "Организация (пише се в лиценза)", lic_expires: "Валиден до",
     lic_zero: "0 компютъра = без ограничение. Лицензът замества досегашния на клиента.", lic_issue: "Издай лиценза", lic_new: "Нов лиценз",
-    lic_nokey: "Издаването не е включено: на сървъра няма таен ключ. Копирайте appguard-license-private.xml като data/license-private.xml (или задайте APPGUARD_LICENSE_KEY) и рестартирайте конзолата. Дотогава лицензите се издават с AppGuard-License.ps1 и се поставят тук.",
+    lic_nokey: "Тайният ключ не е на сървъра – така е най-сигурно. Издавайте лиценз от Училища → „Лиценз…“: изберете файла с ключа от вашия компютър и браузърът подписва лиценза.",
     lic_paste_title: "Постави лиценз, издаден другаде", nav_licenses: "Лицензи", lic_download: "Изтегли .lic", lic_replaced: "заменен с по-нов",
+    lic_sign_issue: "Подпиши и издай", lic_keyfile: "Таен ключ (appguard-license-private.xml от вашия компютър)", lic_key_local: "Ключът се използва само от браузъра на този компютър и не се изпраща към сървъра. Изберете го наново при всяко издаване.", lic_need_key: "Изберете файла с тайния ключ.", lic_bad_key: "Файлът не е валиден таен ключ на AppGuard.", lic_need_https: "Подписването работи само през защитена връзка (https).", lic_need_date: "Изберете дата или „Безсрочен“.",
     lic_soon: "изтича след %d дни", lic_valid: "валиден", lic_issued_on: "Издаден", lic_state: "Състояние", lic_by: "Издал",
     lic_empty: "Още няма издадени лицензи от конзолата.", lic_howto: "Лиценз се издава от Клиенти → „Лиценз…“ при съответния клиент. Тук е регистърът на всички издадени лицензи.",
     acc_btn: "Акаунти", acc_title: "Акаунти в Windows", acc_none: "не са зададени", acc_generate: "Генерирай",
@@ -171,8 +172,9 @@ const T = {
     c_locked: "Locked", nobody: "nobody", whole_group: "Whole group",
     lic_issued: "Licence %s issued. Computers receive it within a minute.", lic_customer: "Organisation (written in the licence)", lic_expires: "Valid until",
     lic_zero: "0 computers = unlimited. The licence replaces the client's current one.", lic_issue: "Issue licence", lic_new: "New licence",
-    lic_nokey: "Issuing is off: the server has no private key. Copy appguard-license-private.xml to data/license-private.xml (or set APPGUARD_LICENSE_KEY) and restart the console. Until then, issue licences with AppGuard-License.ps1 and paste them here.",
+    lic_nokey: "The private key is not on the server – that is the safest way. Issue licences from Schools → “Licence…”: choose the key file from your computer and the browser signs the licence.",
     lic_paste_title: "Paste a licence issued elsewhere", nav_licenses: "Licences", lic_download: "Download .lic", lic_replaced: "replaced by a newer one",
+    lic_sign_issue: "Sign and issue", lic_keyfile: "Private key (appguard-license-private.xml from your computer)", lic_key_local: "The key is used only by this computer's browser and is never sent to the server. Pick it again for every licence.", lic_need_key: "Choose the private key file.", lic_bad_key: "This file is not a valid AppGuard private key.", lic_need_https: "Signing works only over a secure connection (https).", lic_need_date: "Choose a date or “Unlimited”.",
     lic_soon: "expires in %d days", lic_valid: "valid", lic_issued_on: "Issued", lic_state: "Status", lic_by: "Issued by",
     lic_empty: "No licences issued from the console yet.", lic_howto: "Issue a licence from Clients → “Licence…” for that client. This is the register of all issued licences.",
     acc_btn: "Accounts", acc_title: "Windows accounts", acc_none: "not set", acc_generate: "Generate",
@@ -338,6 +340,21 @@ function licText(l) {
   return h("span", {}, h("b", {}, l.Id), " · " + exp + " · " + (l.MaxDevices ? l.MaxDevices + " " + t("lic_devices") : "∞") + " ", st,
     h("div", { class: "muted small" }, l.Customer));
 }
+// Подписване на лиценз в браузъра с тайния ключ от компютъра на администратора.
+// Ключът се чете само тук (в паметта на страницата) и никога не се изпраща към сървъра.
+const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function importLicenseKey(file) {
+  const xml = new DOMParser().parseFromString(await file.text(), "application/xml");
+  const g = (tag) => { const el = xml.getElementsByTagName(tag)[0]; if (!el) throw new Error("key"); return el.textContent.trim().replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+  const jwk = { kty: "RSA", n: g("Modulus"), e: g("Exponent"), d: g("D"), p: g("P"), q: g("Q"), dp: g("DP"), dq: g("DQ"), qi: g("InverseQ"), alg: "RS256", ext: false };
+  return crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+}
+async function signLicense(key, payload) {
+  const body = "AGL1." + b64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(body));
+  return body + "." + b64url(sig);
+}
+
 async function licenseDialog(c) {
   const meta = await api("GET", "/api/admin/licenses");
   const close = () => ov.remove();
@@ -365,7 +382,38 @@ async function licenseDialog(c) {
           h("label", { class: "f", style: "align-self:end" }, h("span", {}, noexp, " " + t("lic_forever")))),
         h("p", { class: "muted small" }, t("lic_zero")),
         h("button", { class: "primary", onclick: issue }, t("lic_issue")))
-    : h("div", { class: "notice" }, t("lic_nokey"));
+    : (() => {
+        const keyIn = h("input", { type: "file", accept: ".xml" });
+        const btn = h("button", { class: "primary" }, t("lic_sign_issue"));
+        btn.onclick = async () => {
+          if (!window.crypto || !crypto.subtle) { toast(t("lic_need_https"), true); return; }
+          if (!keyIn.files[0]) { toast(t("lic_need_key"), true); return; }
+          if (!noexp.checked && !exp.value) { toast(t("lic_need_date"), true); return; }
+          btn.disabled = true;
+          try {
+            let key;
+            try { key = await importLicenseKey(keyIn.files[0]); } catch (e) { toast(t("lic_bad_key"), true); return; }
+            const payload = { Id: meta.next_id, Customer: cust.value.trim() || c.name, MaxDevices: Math.max(0, parseInt(maxd.value || "0", 10) || 0),
+              Issued: new Date().toLocaleDateString("sv-SE"), Expires: noexp.checked ? "" : exp.value };
+            const text = await signLicense(key, payload);
+            keyIn.value = "";
+            try {
+              const r = await api("POST", `/api/admin/clients/${c.id}/license/signed`, { License: text });
+              done(t("lic_issued").replace("%s", r.license.Id));
+            } catch (e) { /* грешката вече е показана (напр. ключът не е на тази конзола) */ }
+          } finally { btn.disabled = false; }
+        };
+        return h("div", {},
+          h("label", { class: "f" }, h("span", {}, t("lic_customer")), cust),
+          h("div", { class: "row" },
+            h("label", { class: "f" }, h("span", {}, t("lic_limit")), maxd),
+            h("label", { class: "f" }, h("span", {}, t("lic_expires")), exp),
+            h("label", { class: "f", style: "align-self:end" }, h("span", {}, noexp, " " + t("lic_forever")))),
+          h("p", { class: "muted small" }, t("lic_zero")),
+          h("label", { class: "f" }, h("span", {}, t("lic_keyfile")), keyIn),
+          h("p", { class: "muted small" }, t("lic_key_local")),
+          btn);
+      })();
   // Поставяне на лиценз, издаден другаде
   const ta = h("textarea", { rows: 4, style: "width:100%;font-family:Consolas,monospace;font-size:12px" });
   const paste = async (text) => {

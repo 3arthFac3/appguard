@@ -496,7 +496,7 @@ def list_licenses(admin=Depends(admin_auth)):
         d["status"], d["days_left"] = lic.status({"Expires": d["expires"]})
         d["active"] = bool(d["active"])
         items.append(d)
-    return {"can_issue": lic.can_issue(), "items": items}
+    return {"can_issue": lic.can_issue(), "next_id": _next_license_id(), "items": items}
 
 
 @app.post("/api/admin/clients/{cid}/license/issue")
@@ -529,6 +529,30 @@ async def issue_client_license(cid: int, request: Request, admin=Depends(admin_a
           text, (db.q1("SELECT username FROM admins WHERE id = ?", admin) or {"username": None})["username"], db.now())
     db.ex("UPDATE clients SET license_text = ? WHERE id = ?", text, cid)
     return {"license": lic.describe(text), "text": text}
+
+
+@app.post("/api/admin/clients/{cid}/license/signed")
+async def install_signed_license(cid: int, request: Request, admin=Depends(admin_auth)):
+    """Лиценз, подписан в браузъра на администратора с тайния ключ от неговия компютър.
+    Ключът не идва до сървъра - тук се проверява само подписът (с публичния ключ) и лицензът се записва."""
+    c = db.q1("SELECT * FROM clients WHERE id = ?", cid)
+    if not c:
+        raise HTTPException(404)
+    b = await request.json()
+    text = lic.normalize(b.get("License"))
+    try:
+        info = lic.verify(text or "")
+    except ValueError as e:
+        raise HTTPException(400, "invalid license: " + str(e))
+    if db.q1("SELECT 1 FROM licenses WHERE id = ?", info["Id"]):
+        raise HTTPException(409, "license id already used")
+    by = (db.q1("SELECT username FROM admins WHERE id = ?", admin) or {"username": None})["username"]
+    db.ex("""INSERT INTO licenses(id, client_id, customer, max_devices, issued, expires, license_text, issued_by, created_at)
+             VALUES(?,?,?,?,?,?,?,?,?)""", info["Id"], cid, str(info.get("Customer") or c["name"])[:200],
+          int(info.get("MaxDevices") or 0), str(info.get("Issued") or _date.today().isoformat()),
+          info.get("Expires") or None, text, by, db.now())
+    db.ex("UPDATE clients SET license_text = ? WHERE id = ?", text, cid)
+    return {"license": lic.describe(text)}
 
 
 @app.get("/api/admin/licenses/{lid}/file")
