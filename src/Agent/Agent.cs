@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.IO;
 using System.IO.Pipes;
@@ -17,13 +18,13 @@ namespace AppGuard.Agent
         [STAThread]
         private static void Main(string[] args)
         {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            string demo = args.Length > 0 ? args[0] : null;
             bool created;
             using (Mutex m = new Mutex(true, @"Local\AppGuardAgent", out created))
             {
                 if (!created) return; // вече работи в тази сесия
-                Application.EnableVisualStyles();
-                Application.SetCompatibleTextRenderingDefault(false);
-                string demo = args.Length > 0 ? args[0] : null;
                 Application.Run(new AgentContext(demo));
             }
         }
@@ -367,39 +368,35 @@ namespace AppGuard.Agent
             string lang = m.Language ?? "bg";
             bool isMessage = m.Kind == "Message";
             bool isSite = m.Kind == "SiteBlocked";
-            Text = isMessage ? Strings.Get("message.title", lang) : supportOnly ? Strings.Get("support.title", lang)
-                 : Strings.Get(isSite ? "site.title" : "blocked.title", lang);
+            bool danger = !supportOnly && !isMessage;   // блокиране = червено; поддръжка/съобщение = синьо
+
+            Color brand = Color.FromArgb(37, 99, 235);      // EduSafe синьо
+            Color brandDk = Color.FromArgb(29, 78, 216);
+            Color red = Color.FromArgb(211, 47, 47);
+            Color redDk = Color.FromArgb(185, 28, 28);
+            Color ink = Color.FromArgb(31, 42, 68);
+            Color bandColor = danger ? red : brand;
+            Color btnColor = danger ? red : brand;
+            Color btnHover = danger ? redDk : brandDk;
+
+            string title = isMessage ? Strings.Get("message.title", lang)
+                         : supportOnly ? Strings.Get("support.title", lang)
+                         : Strings.Get(isSite ? "site.title" : "blocked.title", lang);
+            string header = isMessage ? Strings.Get("message.title", lang)
+                          : supportOnly ? Strings.Get("support.title", lang)
+                          : Strings.Get(isSite ? "site.header" : "blocked.header", lang);
+
+            Text = title;
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            TopMost = true;
-            ShowInTaskbar = true;
+            TopMost = true; ShowInTaskbar = true;
             Font = new Font("Segoe UI", 10f);
             BackColor = Color.White;
             AutoScaleMode = AutoScaleMode.Dpi;
-            Width = 560; Height = 400;
+            try { Icon = AppIcon.Get(32); } catch { }
 
-            Panel band = new Panel();
-            band.Dock = DockStyle.Top; band.Height = 70;
-            band.BackColor = supportOnly ? Color.FromArgb(0, 95, 184) : Color.FromArgb(196, 43, 28);
-            PictureBox icon = new PictureBox();
-            icon.Image = supportOnly ? SystemIcons.Information.ToBitmap() : AppIcon.Get(32).ToBitmap();
-            icon.SizeMode = PictureBoxSizeMode.CenterImage;
-            icon.SetBounds(16, 15, 40, 40);
-            Label head = new Label();
-            head.Text = isMessage ? Strings.Get("message.title", lang) : supportOnly ? Strings.Get("support.title", lang)
-                      : Strings.Get(isSite ? "site.header" : "blocked.header", lang);
-            head.ForeColor = Color.White;
-            head.Font = new Font("Segoe UI Semibold", 13f);
-            head.SetBounds(66, 12, 470, 46);
-            head.TextAlign = ContentAlignment.MiddleLeft;
-            band.Controls.Add(icon); band.Controls.Add(head);
-
-            TextBox body = new TextBox();
-            body.Multiline = true; body.ReadOnly = true; body.BorderStyle = BorderStyle.None;
-            body.BackColor = Color.White; body.TabStop = false;
-            body.ScrollBars = ScrollBars.Vertical;
-            body.SetBounds(24, 86, 500, 220);
+            // --- текст на съобщението ---
             StringBuilder sb = new StringBuilder();
             if (isMessage)
             {
@@ -424,16 +421,91 @@ namespace AppGuard.Agent
                 if (!string.IsNullOrEmpty(m.AppName)) sb.Append(Strings.Get("app", lang)).Append(": ").Append(m.AppName).Append("\r\n\r\n");
                 sb.Append(Strings.BuildBlockedMessage(m.Support, lang));
             }
-            body.Text = sb.ToString();
+            string bodyText = sb.ToString();
+
+            // --- размери според дължината на текста ---
+            int bandH = 92, pad = 28, footerH = 76, W = 580;
+            int bodyW = W - pad * 2;
+            Font bodyFont = new Font("Segoe UI", 10.5f);
+            int measured = TextRenderer.MeasureText(bodyText, bodyFont,
+                new Size(bodyW - 6, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl).Height + 12;
+            int bodyH = Math.Max(96, Math.Min(360, measured));
+            int H = bandH + 18 + bodyH + footerH;
+            ClientSize = new Size(W, H);
+
+            // --- цветна лента с лого и заглавие ---
+            Panel band = new Panel();
+            band.SetBounds(0, 0, W, bandH);
+            band.BackColor = bandColor;
+
+            Panel chip = new Panel();
+            chip.SetBounds(26, (bandH - 56) / 2, 56, 56);
+            chip.BackColor = Color.White;
+            PictureBox icon = new PictureBox();
+            icon.Dock = DockStyle.Fill;
+            icon.SizeMode = PictureBoxSizeMode.CenterImage;
+            try { icon.Image = AppIcon.Get(34).ToBitmap(); } catch { }
+            chip.Controls.Add(icon);
+
+            Label head = new Label();
+            head.Text = header;
+            head.ForeColor = Color.White;
+            head.Font = new Font("Segoe UI Semibold", 14.25f);
+            head.SetBounds(98, 0, W - 122, bandH);
+            head.TextAlign = ContentAlignment.MiddleLeft;
+
+            band.Controls.Add(chip); band.Controls.Add(head);
+
+            // --- тяло ---
+            TextBox body = new TextBox();
+            body.Multiline = true; body.ReadOnly = true; body.BorderStyle = BorderStyle.None;
+            body.BackColor = Color.White; body.ForeColor = ink; body.TabStop = false;
+            body.Font = bodyFont;
+            body.ScrollBars = measured > bodyH ? ScrollBars.Vertical : ScrollBars.None;
+            body.SetBounds(pad, bandH + 18, bodyW, bodyH);
+            body.Text = bodyText;
+
+            // --- разделител + бутон ---
+            Panel sep = new Panel();
+            sep.SetBounds(0, H - footerH, W, 1);
+            sep.BackColor = Color.FromArgb(230, 234, 240);
 
             Button ok = new Button();
             ok.Text = Strings.Get("ok", lang);
-            ok.SetBounds(404, 316, 120, 34);
+            ok.Font = new Font("Segoe UI Semibold", 10f);
+            ok.ForeColor = Color.White;
+            ok.BackColor = btnColor;
+            ok.FlatStyle = FlatStyle.Flat;
+            ok.FlatAppearance.BorderSize = 0;
+            ok.FlatAppearance.MouseOverBackColor = btnHover;
+            ok.Cursor = Cursors.Hand;
+            ok.SetBounds(W - pad - 128, H - footerH + (footerH - 42) / 2, 128, 42);
             ok.Click += delegate { Close(); };
             AcceptButton = ok; CancelButton = ok;
 
-            Controls.Add(body); Controls.Add(band); Controls.Add(ok);
-            Shown += delegate { ok.Focus(); body.SelectionLength = 0; };
+            Controls.Add(body); Controls.Add(sep); Controls.Add(ok); Controls.Add(band);
+
+            Shown += delegate
+            {
+                RoundControl(chip, 16);
+                RoundControl(ok, 10);
+                ok.Focus();
+                body.SelectionStart = 0; body.SelectionLength = 0;
+            };
+        }
+
+        private static void RoundControl(Control c, int r)
+        {
+            int w = c.Width, h = c.Height;
+            using (GraphicsPath p = new GraphicsPath())
+            {
+                p.AddArc(0, 0, r, r, 180, 90);
+                p.AddArc(w - r, 0, r, r, 270, 90);
+                p.AddArc(w - r, h - r, r, r, 0, 90);
+                p.AddArc(0, h - r, r, r, 90, 90);
+                p.CloseFigure();
+                c.Region = new Region(p);
+            }
         }
     }
 }
