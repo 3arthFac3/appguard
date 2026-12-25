@@ -794,7 +794,7 @@ function eventsTable(events, showComputer) {
       h("td", {}, h("span", { class: "tag " + (e.action === "Audit" ? "warn" : "bad") }, t(e.action))),
       h("td", {}, e.user), h("td", {}, e.profile_name), h("td", {}, e.process_name),
       e.action === "Keyword" ? h("td", {}, h("b", {}, "„" + (e.text || "") + "“"), h("div", { class: "muted small" }, t("keyword") + ": " + (e.keyword || "") + (e.url ? " · " + e.url : "")))
-        : h("td", { class: "path" }, e.url || e.path),
+        : h("td", { class: "path" }, h("div", { class: "path-in", title: e.url || e.path || "" }, e.url || e.path)),
       h("td", {}, (e.action === "Blocked" || e.action === "Audit") ? h("button", { class: "small", title: t("allow"), onclick: async () => { await api("POST", `/api/admin/events/${e.id}/allow`); toast(t("saved")); } }, t("allow")) : null))))));
 }
 

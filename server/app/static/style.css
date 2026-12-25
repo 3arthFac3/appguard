@@ -56,8 +56,9 @@ th { font-weight: 600; color: var(--muted); font-size: 12.5px; background: var(-
 tr:last-child td { border-bottom: none; }
 tr.click { cursor: pointer; }
 tr.click:hover td { background: #f4f8fe; }
-td.path { font-family: Consolas, monospace; font-size: 12.5px; word-break: break-all; }
-.table-wrap { border: 1px solid var(--line); border-radius: var(--card-radius); overflow: hidden; }
+td.path { font-family: Consolas, monospace; font-size: 12.5px; }
+td.path .path-in { display: block; max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-wrap { border: 1px solid var(--line); border-radius: var(--card-radius); overflow-x: auto; overflow-y: hidden; }
 
 .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #c2ccd9; margin-right: 7px; }
 .dot.on { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
