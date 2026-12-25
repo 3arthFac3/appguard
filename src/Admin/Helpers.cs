@@ -221,6 +221,9 @@ namespace AppGuard.Admin
         public string Value2 { get { return box2 != null ? box2.Text : null; } }
 
         public InputDialog(string title, string prompt, string initial, bool password, string prompt2)
+            : this(title, prompt, initial, password, prompt2, password) { }
+
+        public InputDialog(string title, string prompt, string initial, bool password, string prompt2, bool password2)
         {
             Text = title;
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -239,7 +242,7 @@ namespace AppGuard.Admin
             {
                 Label l2 = new Label(); l2.Text = prompt2; l2.SetBounds(14, 72, 410, 22);
                 box2 = new TextBox(); box2.SetBounds(14, 98, 410, 26);
-                if (password) box2.UseSystemPasswordChar = true;
+                if (password2) box2.UseSystemPasswordChar = true;
                 Controls.Add(l2); Controls.Add(box2);
                 y = 136;
             }
@@ -253,6 +256,18 @@ namespace AppGuard.Admin
         {
             using (InputDialog d = new InputDialog(title, prompt, initial, false, null))
                 return d.ShowDialog(owner) == DialogResult.OK ? d.Value.Trim() : null;
+        }
+
+        // Вход с потребител (немаскиран) + парола (маскирана). Връща false при отказ.
+        public static bool AskLogin(IWin32Window owner, string title, string userPrompt, string pwPrompt, out string user, out string pass)
+        {
+            using (InputDialog d = new InputDialog(title, userPrompt, "", false, pwPrompt, true))
+            {
+                if (d.ShowDialog(owner) != DialogResult.OK) { user = null; pass = null; return false; }
+                user = d.Value.Trim();
+                pass = d.Value2;
+                return true;
+            }
         }
 
         // Задаване на нова парола (два пъти). Връща null при отказ.

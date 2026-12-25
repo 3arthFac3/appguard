@@ -66,6 +66,10 @@ namespace AppGuard.Core
             A("login.title", "Вход", "Sign in");
             A("login.prompt", "Въведете администраторската парола:", "Enter the administrator password:");
             A("login.wrong", "Грешна парола.", "Wrong password.");
+            A("login.user", "Потребител (администратор на конзолата):", "Username (console administrator):");
+            A("login.pass", "Парола:", "Password:");
+            A("login.offline", "Няма връзка с конзолата. Отворете панела, когато компютърът е онлайн.", "No connection to the console. Open the panel when the computer is online.");
+            A("login.throttled", "Твърде много опити. Опитайте по-късно.", "Too many attempts. Try again later.");
             A("setpw.title", "Нова парола", "New password");
             A("setpw.prompt", "Задайте администраторска парола за EduSafe (поне 6 символа):", "Set an EduSafe administrator password (at least 6 characters):");
             A("setpw.repeat", "Повторете паролата:", "Repeat the password:");

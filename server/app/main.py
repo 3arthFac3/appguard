@@ -301,6 +301,26 @@ async def commands(device_id: str, wait: int = 0, dev=Depends(device_auth)):
     return {"Commands": take()}
 
 
+@app.post("/api/v1/devices/{device_id}/verify-admin")
+async def verify_admin(device_id: str, request: Request, dev=Depends(device_auth)):
+    # Онлайн проверка на администраторска парола за локалния панел EduSafe Admin.
+    # Машина с валиден device-токен пита дали подадените данни са на администратор на
+    # конзолата. Нищо не се пази на машината; така паролите на собствениците не се
+    # разпространяват по ученическите компютри. Throttle по IP, както при вход в конзолата.
+    ip = client_ip(request)
+    recent = [t for t in login_failures.get(ip, []) if t > time.time() - 900]
+    if len(recent) >= 10:
+        raise HTTPException(429, "too many attempts, try again later")
+    b = await request.json()
+    a = db.q1("SELECT * FROM admins WHERE username = ?", str(b.get("username", "")))
+    if not a or not db.verify_password(str(b.get("password", "")), a["password_hash"]):
+        login_failures[ip] = recent + [time.time()]
+        await asyncio.sleep(1)
+        raise HTTPException(401, "wrong username or password")
+    login_failures.pop(ip, None)
+    return {"ok": True, "username": a["username"]}
+
+
 # ====================================================================== администраторски API
 def admin_auth(authorization: str = Header(default="")):
     if not authorization.startswith("Bearer "):
