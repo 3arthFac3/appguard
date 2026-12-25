@@ -44,7 +44,29 @@ const GUIDE = {
         "Нова версия на EduSafe: пуснете същия ред отново на компютъра – програмата се обновява, настройките остават.",
         "Без интернет към конзолата: „Инсталиране“ → „Другият начин: от папка“ – копирате папката с EduSafe на флашка и пускате install.ps1 от нея.",
       ]},
-      { id: "policy", h: "3. Кабинети и политика (какво е разрешено)", body: [
+      { id: "panel", h: "3. Панелът „EduSafe Admin“ на компютъра", body: [
+        "Освен тази конзола (с която управлявате всички училища отдалечено), на всеки компютър се инсталира и локален панел „EduSafe – Администриране“ (AppGuardAdmin.exe). С него се настройва самият компютър на място – без интернет и без конзолата.",
+        "Кога се появява: инсталира се автоматично заедно с EduSafe – не се сваля отделно. Намира се в C:\\Program Files\\AppGuard\\ и се отваря от пряк път „EduSafe Admin“ в менюто „Старт“.",
+        "Защитен е двойно, затова ученик не може да го отвори:",
+        ["ul",
+          "Иска администраторски права – при отваряне Windows пита „Да“ (UAC).",
+          "Иска локална администраторска парола; при първото пускане сам кара да я зададете.",
+          "Файловете са в Program Files, където обикновените потребители нямат право да ги променят."],
+        "Какво се прави през него (разделите най-горе):",
+        ["ul",
+          "„Профили и програми“ – режим (само разрешените програми или само наблюдение), блокиране на системните инструменти (cmd, PowerShell, regedit…) и списък с разрешени програми за всеки профил (Базови, Администратори, Персонал, Ученици). Програми се добавят от инсталираните, по файл, по папка или с ръчно правило.",
+          "„Потребители“ – Windows акаунтите на компютъра (ученик/учител) и паролите им.",
+          "„Настройки“ – уеб филтър, думи за сигнали, свързване с конзолата, език.",
+          "„Събития“ – локален дневник: какво е било спряно и кой кога е влизал.",
+          "„Лиценз“ – поставяне и проверка на лиценза на училището."],
+        "Кога е по-удобен локалният панел вместо конзолата:",
+        ["ul",
+          "за да подготвите един компютър-образец на място – после с „Вземи от компютър“ в конзолата копирате настройките му в целия кабинет;",
+          "когато компютърът няма интернет до конзолата;",
+          "за бърза промяна директно на самата машина."],
+        "Промените оттук важат само за този компютър. Управлението от конзолата важи за всички компютри в кабинета наведнъж.",
+      ]},
+      { id: "policy", h: "4. Кабинети и политика (какво е разрешено)", body: [
         "Всеки кабинет има своя политика: кои програми и сайтове са разрешени и за кои акаунти. Отваря се от „Училища“ → училището → кабинета.",
         ["ul",
           "„Общи“ – режим (наблюдение или блокиране), език на съобщенията.",
@@ -56,7 +78,7 @@ const GUIDE = {
         "„Вземи от компютър“ копира настройките от компютър, който вече е настроен на място с EduSafe Admin.",
         "След „Запази“ компютрите получават новата политика до няколко минути.",
       ]},
-      { id: "remote", h: "4. Управление от конзолата", body: [
+      { id: "remote", h: "5. Управление от конзолата", body: [
         "От „Компютри“ (или за цял кабинет наведнъж) можете да:",
         ["ul",
           "изпратите съобщение на екрана;",
@@ -65,12 +87,12 @@ const GUIDE = {
           "отпишете потребителя, рестартирате или изключите компютъра."],
         "„Сигнали“ показва опити за забранени сайтове и думи. Червената точка в менюто показва нови сигнали.",
       ]},
-      { id: "teachers", h: "5. Учители", body: [
+      { id: "teachers", h: "6. Учители", body: [
         "„Училища“ → щракнете името на училището → „Учители“ → „Нов учител“: потребителско име, име, парола и кабинетът му.",
         "Учителят влиза на {TEACHER} със своето име и парола. Вижда само своите кабинети и може да заключва, отключва и праща съобщения. Не вижда настройките и другите училища.",
         "Ако учител не може да влезе, но в режим „инкогнито“ може – браузърът попълва запазена администраторска парола. Нека изтрие запазената парола за този сайт.",
       ]},
-      { id: "license", h: "6. Лиценз", body: [
+      { id: "license", h: "7. Лиценз", body: [
         "Без лиценз компютрите работят 14 дни в пробен период, после спират да блокират.",
         ["ol",
           "„Училища“ → „Лиценз…“ до училището.",
@@ -80,18 +102,18 @@ const GUIDE = {
         "Лицензът е обвързан с тази конзола: не важи на друг сървър, а компютрите го приемат само ако са свързани с тази конзола.",
         "Всички издадени лицензи се виждат в „Настройки“ → „Лицензи“.",
       ]},
-      { id: "settings", h: "7. Настройки", body: [
+      { id: "settings", h: "8. Настройки", body: [
         ["ul",
           "„Фирми за поддръжка“ – до две фирми с телефон, имейл и уебсайт. Показват се на компютрите при блокирана програма или сайт, на заключения екран и в „Помощ“ от иконата до часовника.",
           "„Администратори“ – добавяне и премахване на администратори на конзолата. Всеки има свое име и парола (поне 10 знака).",
           "Смяна на собствената парола."],
       ]},
-      { id: "remove", h: "8. Премахване от компютър", body: [
+      { id: "remove", h: "9. Премахване от компютър", body: [
         "Като администратор на компютъра пуснете в PowerShell:",
         ["code", "powershell -ExecutionPolicy Bypass -File \"C:\\Program Files\\AppGuard\\uninstall.ps1\""],
         "С -RemoveData се изтриват и настройките и дневниците. После изтрийте компютъра от „Компютри“, за да освободи място в лиценза.",
       ]},
-      { id: "trouble", h: "9. Чести проблеми", body: [
+      { id: "trouble", h: "10. Чести проблеми", body: [
         ["dl",
           ["Компютърът не се появява в конзолата", "Проверете дали PowerShell е пуснат като администратор, дали компютърът има интернет и дали ключът е на правилното училище. Ако ключът е сменен с „Нов ключ“, старият ред не работи – копирайте новия."],
           ["„Стартирайте PowerShell като администратор“", "Затворете прозореца и го отворете с десен бутон → „Като администратор“."],
@@ -143,7 +165,29 @@ const GUIDE = {
         "New EduSafe version: run the same line again – the program updates, settings are kept.",
         "No internet to the console: “Install” → “The other way: from a folder” – copy the EduSafe folder on a USB stick and run install.ps1 from it.",
       ]},
-      { id: "policy", h: "3. Classrooms and policy (what is allowed)", body: [
+      { id: "panel", h: "3. The “EduSafe Admin” panel on the computer", body: [
+        "Besides this console (which manages all schools remotely), every computer also installs a local panel “EduSafe – Administration” (AppGuardAdmin.exe). It configures that one computer on the spot – without internet and without the console.",
+        "When it appears: it is installed automatically together with EduSafe – not downloaded separately. It lives in C:\\Program Files\\AppGuard\\ and opens from the “EduSafe Admin” shortcut in the Start menu.",
+        "It is doubly protected, so a student cannot open it:",
+        ["ul",
+          "It requires administrator rights – Windows asks “Yes” (UAC) when opening.",
+          "It asks for a local administrator password; on first run it makes you set one.",
+          "The files are in Program Files, where ordinary users cannot change them."],
+        "What you do through it (the tabs at the top):",
+        ["ul",
+          "“Profiles & programs” – mode (allowed programs only, or audit only), blocking system tools (cmd, PowerShell, regedit…) and the list of allowed programs per profile (Base, Administrators, Staff, Students). Programs are added from the installed ones, by file, by folder or with a manual rule.",
+          "“Users” – the computer’s Windows accounts (student/teacher) and their passwords.",
+          "“Settings” – web filter, alert words, connection to the console, language.",
+          "“Events” – a local log: what was stopped and who signed in when.",
+          "“License” – apply and check the school’s license."],
+        "When the local panel is handier than the console:",
+        ["ul",
+          "to prepare one reference computer on site – then copy its settings into the whole classroom with “Copy from computer” in the console;",
+          "when the computer has no internet to the console;",
+          "for a quick change directly on the machine itself."],
+        "Changes made here apply to this computer only. Managing from the console applies to all computers in the classroom at once.",
+      ]},
+      { id: "policy", h: "4. Classrooms and policy (what is allowed)", body: [
         "Each classroom has its own policy: which programs and sites are allowed, and for which accounts. Open it from “Schools” → the school → the classroom.",
         ["ul",
           "“General” – mode (audit or enforce), message language.",
@@ -155,35 +199,35 @@ const GUIDE = {
         "“Copy from computer” copies the settings of a computer already configured locally with EduSafe Admin.",
         "After “Save” computers receive the new policy within a few minutes.",
       ]},
-      { id: "remote", h: "4. Remote control", body: [
+      { id: "remote", h: "5. Remote control", body: [
         "From “Computers” (or a whole classroom at once) you can:",
         ["ul", "show a message on screen;", "lock and unlock the computer (e.g. during a test);", "watch the screen live;", "sign the user out, restart or shut down."],
         "“Alerts” shows attempts at blocked sites and words. The red dot in the menu marks new alerts.",
       ]},
-      { id: "teachers", h: "5. Teachers", body: [
+      { id: "teachers", h: "6. Teachers", body: [
         "“Schools” → click the school name → “Teachers” → “New teacher”: username, name, password and their classroom.",
         "Teachers sign in at {TEACHER}. They see only their classrooms and can lock, unlock and send messages; they do not see settings or other schools.",
         "If a teacher cannot sign in but can in an incognito window, the browser is filling in a saved administrator password – delete the saved password for this site.",
       ]},
-      { id: "license", h: "6. License", body: [
+      { id: "license", h: "7. License", body: [
         "Without a license computers run a 14-day trial, then stop blocking.",
         ["ol", "“Schools” → “License…” next to the school.", "Enter the number of computers and the expiry date.", "Choose the key file (appguard-license-private.xml from the USB stick) → “Sign and issue”."],
         "The key is never uploaded – signing happens in your browser. Keep the file only on the USB stick and your laptop; whoever has it can issue licenses.",
         "The license is bound to this console: it is not valid on another server, and computers accept it only when connected to this console.",
         "All issued licenses are listed under “Settings” → “Licences”.",
       ]},
-      { id: "settings", h: "7. Settings", body: [
+      { id: "settings", h: "8. Settings", body: [
         ["ul",
           "“Support companies” – up to two companies with phone, e-mail and website, shown on computers for a blocked program or site, on the lock screen and in “Help” from the tray icon.",
           "“Administrators” – add and remove console administrators, each with their own name and password (at least 10 characters).",
           "Change your own password."],
       ]},
-      { id: "remove", h: "8. Removing from a computer", body: [
+      { id: "remove", h: "9. Removing from a computer", body: [
         "As an administrator on the computer run in PowerShell:",
         ["code", "powershell -ExecutionPolicy Bypass -File \"C:\\Program Files\\AppGuard\\uninstall.ps1\""],
         "Add -RemoveData to delete settings and logs too. Then delete the computer under “Computers” to free its place in the license.",
       ]},
-      { id: "trouble", h: "9. Common problems", body: [
+      { id: "trouble", h: "10. Common problems", body: [
         ["dl",
           ["The computer does not appear in the console", "Check that PowerShell runs as administrator, the computer has internet and the key belongs to the right school. If the key was replaced with “New key”, the old line no longer works – copy the new one."],
           ["“Run PowerShell as administrator”", "Close the window and open it with right-click → “Run as administrator”."],

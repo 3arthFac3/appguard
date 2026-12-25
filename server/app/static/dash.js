@@ -157,7 +157,7 @@ async function viewDashboard() {
   devices.forEach((d) => {
     const seen = d.last_seen ? new Date(d.last_seen).getTime() : 0;
     if (!d.online && seen < day) attn.push([d, h("span", { class: "attn-txt" }, fmtN(dt("a_offline"), d.last_seen ? hhmm(d.last_seen) : "—"))]);
-    else if (d.agent_version && d.agent_version !== VERSION) attn.push([d, fmtN(dt("a_old"), d.agent_version)]);
+    else if (VERSION_RAW && d.agent_version && d.agent_version !== VERSION_RAW) attn.push([d, fmtN(dt("a_old"), d.agent_version)]);
     else if (d.online && !d.enforce) attn.push([d, dt("a_audit")]);
   });
   const attnBox = attn.length

@@ -213,7 +213,8 @@ const T = {
 };
 let lang = localStorage.getItem("ag_lang") || "bg";
 let VERSION = "";
-fetch("/healthz").then((r) => r.json()).then((j) => { VERSION = "v" + j.version; document.querySelectorAll(".ver").forEach((e) => (e.textContent = VERSION)); }).catch(() => {});
+let VERSION_RAW = "";
+fetch("/healthz").then((r) => r.json()).then((j) => { VERSION_RAW = j.version; VERSION = "v" + j.version; document.querySelectorAll(".ver").forEach((e) => (e.textContent = VERSION)); }).catch(() => {});
 const t = (k) => (T[lang] && T[lang][k]) || k;
 
 // ------------------------------------------------------------------ помощни
